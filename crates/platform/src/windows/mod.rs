@@ -4,6 +4,7 @@ mod files;
 mod icmp;
 mod identity;
 mod network;
+mod smbios;
 pub use identity::InteractiveUser;
 mod power;
 mod private_store;
@@ -71,11 +72,6 @@ impl<T> Drop for LocalAlloc<T> {
 
 impl GpuDriver for WindowsPlatform<'_> {
     fn adapters(&mut self) -> Result<Vec<GpuAdapter>> {
-        Err(PlatformError::Unavailable)
-    }
-}
-impl Devices for WindowsPlatform<'_> {
-    fn memory_modules(&mut self) -> Result<Vec<MemoryModule>> {
         Err(PlatformError::Unavailable)
     }
 }
