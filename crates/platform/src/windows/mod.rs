@@ -1,6 +1,7 @@
 //! Windows native backend. Keep handles, untrusted OS data and unsafe FFI here.
 mod events;
 mod files;
+mod gpu;
 mod icmp;
 mod identity;
 mod network;
@@ -73,12 +74,6 @@ impl<T> Drop for LocalAlloc<T> {
             // SAFETY: acquired from a documented LocalFree-owned out parameter.
             unsafe { LocalFree(self.0.cast()) };
         }
-    }
-}
-
-impl GpuDriver for WindowsPlatform<'_> {
-    fn adapters(&mut self) -> Result<Vec<GpuAdapter>> {
-        Err(PlatformError::Unavailable)
     }
 }
 
