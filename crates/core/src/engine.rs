@@ -97,6 +97,22 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
         self.detect(id).map(|preview| preview.state)
     }
 
+    /// Read all previews using one journal read. Never reconciles pending writes.
+    pub(crate) fn inspect_catalog(&mut self) -> Vec<(&'a Tweak, Result<Preview, EngineError>)> {
+        let history = journal::load(self.store, self.catalog).ok();
+        self.catalog
+            .iter()
+            .map(|tweak| {
+                // Without history, reporting an apparent match could hide drift.
+                let result = history.as_ref().map_or_else(
+                    || Err(PlatformError::Unavailable.into()),
+                    |history| self.inspect(tweak.id, history),
+                );
+                (tweak, result)
+            })
+            .collect()
+    }
+
     pub fn apply(&mut self, expected: &Preview, unix_ms: u64) -> Result<Execution, EngineError> {
         let history = self.ready()?;
         let actual = self.inspect(&expected.tweak, &history)?;

@@ -1882,7 +1882,9 @@ dependencies = [
 name = "kadr-core"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "kadr-platform",
+ "roxmltree",
  "serde",
  "serde_json",
  "tempfile",
@@ -2736,6 +2738,15 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-streams",
  "web-sys",
+]
+
+[[package]]
+name = "roxmltree"
+version = "0.21.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]

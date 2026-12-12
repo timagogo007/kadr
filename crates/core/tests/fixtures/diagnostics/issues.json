@@ -1,0 +1,300 @@
+{
+  "schema": 1,
+  "captured_at_unix_ms": 1787140800000,
+  "system": {
+    "status": "known",
+    "data": {
+      "windows_build": 26100,
+      "cpu_model": "Fixture CPU",
+      "physical_cores": 8,
+      "logical_processors": 16,
+      "uptime_seconds": 691200,
+      "installed_ram_bytes": 8589934592,
+      "laptop": false,
+      "source": "ac"
+    }
+  },
+  "windows": {
+    "status": "known",
+    "data": {
+      "game_mode": false,
+      "background_capture": true,
+      "saver": true,
+      "update_reboot_pending": true,
+      "update_downloading": true,
+      "vpn_active": true,
+      "proxy_active": false,
+      "pagefile_enabled": false
+    }
+  },
+  "power": {
+    "status": "known",
+    "data": {
+      "plan": "balanced",
+      "ac_mode": "balanced",
+      "ac_cpu_max_percent": 99
+    }
+  },
+  "displays": {
+    "status": "known",
+    "data": [
+      {
+        "primary": true,
+        "dynamic_refresh": false,
+        "current_millihz": 60000,
+        "max_at_current_resolution_millihz": 240000,
+        "current_resolution": {
+          "width": 1920,
+          "height": 1080
+        },
+        "native_resolution": {
+          "width": 2560,
+          "height": 1440
+        },
+        "adapter_class": "integrated"
+      }
+    ]
+  },
+  "gpus": {
+    "status": "known",
+    "data": [
+      {
+        "fortnite_selected": true,
+        "model": "Fixture GPU",
+        "vendor_id": 4320,
+        "driver_date_unix_ms": 1769860800000,
+        "driver_version": "1.2.3",
+        "dedicated_bytes": 2147483648,
+        "negotiated_pcie_lanes_under_load": 8,
+        "max_pcie_lanes": 16,
+        "profile": {
+          "forces_vsync": true,
+          "frame_cap_fps": 30,
+          "prefers_max_power": false,
+          "shader_cache_enabled": false,
+          "instant_replay_enabled": true
+        },
+        "class": "integrated"
+      },
+      {
+        "fortnite_selected": false,
+        "model": "Fixture GPU",
+        "vendor_id": 4320,
+        "driver_date_unix_ms": 1769860800000,
+        "driver_version": "1.2.3",
+        "dedicated_bytes": 2147483648,
+        "negotiated_pcie_lanes_under_load": 8,
+        "max_pcie_lanes": 16,
+        "profile": {
+          "forces_vsync": true,
+          "frame_cap_fps": 30,
+          "prefers_max_power": false,
+          "shader_cache_enabled": false,
+          "instant_replay_enabled": true
+        },
+        "class": "discrete"
+      }
+    ]
+  },
+  "memory": {
+    "status": "known",
+    "data": [
+      {
+        "bytes": 8589934592,
+        "configured_mt_s": 2400,
+        "kind": "ddr4"
+      }
+    ]
+  },
+  "volumes": {
+    "status": "known",
+    "data": [
+      {
+        "is_system": true,
+        "has_fortnite": true,
+        "medium": "hdd",
+        "health": "unhealthy",
+        "total_bytes": 107374182400,
+        "free_bytes": 5368709120,
+        "trim_enabled": true
+      },
+      {
+        "medium": "ssd",
+        "health": "healthy",
+        "trim_enabled": false
+      }
+    ]
+  },
+  "background": {
+    "status": "known",
+    "data": {
+      "enabled_startup_count": 11,
+      "running_overlay_count": 3,
+      "busy_monitoring_utility_count": 1,
+      "active_launcher_download_count": 1,
+      "third_party_antivirus_present": true
+    }
+  },
+  "idle": {
+    "status": "known",
+    "data": {
+      "cpu_percent": 18,
+      "memory_percent": 77,
+      "processes": [
+        {
+          "image_name": "fixture.exe",
+          "cpu_percent": 5,
+          "working_set_bytes": 268435456
+        }
+      ]
+    }
+  },
+  "fortnite_running": {
+    "status": "known",
+    "data": false
+  },
+  "game": {
+    "status": "known",
+    "data": {
+      "installed": true,
+      "vsync": true,
+      "fps_cap_millifps": 30000,
+      "window_mode": "windowed",
+      "renderer": "direct_x12",
+      "ini_read_only": true,
+      "gpu_preference": "power_saving",
+      "compatibility_flags": true
+    }
+  },
+  "network": {
+    "status": "known",
+    "data": [
+      {
+        "default_route": true,
+        "medium": "ethernet",
+        "max_supported_mbps": 1000,
+        "negotiated_mbps": 100,
+        "eee_enabled": true,
+        "device_power_saving": true,
+        "background_bytes_per_second": 1000000
+      },
+      {
+        "default_route": true,
+        "medium": "wifi",
+        "wifi_band": "ghz2_4",
+        "wifi_signal_percent": 35,
+        "wifi_channel": 6,
+        "device_power_saving": false,
+        "background_bytes_per_second": 25000
+      }
+    ]
+  },
+  "gateway": {
+    "status": "known",
+    "data": {
+      "received": 48,
+      "sent": 50,
+      "jitter_ms": 9
+    }
+  },
+  "events": {
+    "status": "known",
+    "data": [
+      {
+        "provider": "ForeignProvider",
+        "id": 4101,
+        "unix_ms": 1787054400000
+      },
+      {
+        "provider": "disk",
+        "id": 129,
+        "unix_ms": 1787054400000
+      },
+      {
+        "provider": "Display",
+        "id": 4101,
+        "unix_ms": 1784462400000
+      },
+      {
+        "provider": "Display",
+        "id": 4101,
+        "unix_ms": 1787227200000
+      },
+      {
+        "provider": "Display",
+        "id": 4101,
+        "unix_ms": 1784548800000
+      },
+      {
+        "provider": "Display",
+        "id": 4101,
+        "unix_ms": 1786968000000
+      },
+      {
+        "provider": "nvlddmkm",
+        "id": 153,
+        "unix_ms": 1786881600000
+      },
+      {
+        "provider": "Microsoft-Windows-WHEA-Logger",
+        "id": 17,
+        "unix_ms": 1787054400000
+      },
+      {
+        "provider": "Microsoft-Windows-Kernel-Power",
+        "id": 41,
+        "unix_ms": 1786968000000
+      },
+      {
+        "provider": "Microsoft-Windows-WER-SystemErrorReporting",
+        "id": 1001,
+        "unix_ms": 1786968000000
+      },
+      {
+        "provider": "disk",
+        "id": 153,
+        "unix_ms": 1786968000000
+      },
+      {
+        "provider": "storahci",
+        "id": 129,
+        "unix_ms": 1786968000000
+      }
+    ]
+  },
+  "security": {
+    "status": "known",
+    "data": {
+      "secure_boot": false,
+      "tpm": "earlier",
+      "iommu": false
+    }
+  },
+  "residue": {
+    "status": "known",
+    "data": {
+      "mmcss_overrides": true,
+      "priority_separation_override": true,
+      "memory_manager_overrides": true,
+      "global_timer_resolution_override": true,
+      "fortnite_ifeo_overrides": true,
+      "tcp_ack_overrides": true,
+      "fortnite_qos_policy": true,
+      "tcp_autotuning_not_normal": true
+    }
+  },
+  "bcd_timers": {
+    "UsePlatformClock": {
+      "status": "known",
+      "data": false
+    },
+    "UsePlatformTick": {
+      "status": "known",
+      "data": false
+    },
+    "DisableDynamicTick": {
+      "status": "known",
+      "data": false
+    }
+  }
+}

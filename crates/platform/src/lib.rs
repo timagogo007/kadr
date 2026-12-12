@@ -3,8 +3,10 @@
 pub mod fake;
 pub mod journal;
 mod mutation;
+mod observation;
 
 pub use mutation::*;
+pub use observation::*;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -48,7 +50,8 @@ pub trait EventLog {
     fn recent(&mut self, days: u8) -> Result<Vec<SystemEvent>>;
 }
 pub trait PerfCounters {
-    fn sample(&mut self) -> Result<Utilization>;
+    /// Measure while the game is not running; decline if a valid idle sample cannot be taken.
+    fn idle_sample(&mut self, seconds: u8) -> Result<Utilization>;
 }
 pub trait Devices {
     fn memory_modules(&mut self) -> Result<Vec<MemoryModule>>;
@@ -94,19 +97,13 @@ pub enum EpicRegion {
     MiddleEast,
 }
 
-macro_rules! observations {
-    ($($name:ident { $($field:ident: $ty:ty),* $(,)? })*) => { $(
-        #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-        pub struct $name { $(pub $field: $ty),* }
-    )* };
-}
-observations! {
-    NetLink { wireless: bool, megabits_per_second: u64 }
-    DisplayRefresh { current_millihz: u32, highest_millihz: u32 }
-    GpuAdapter { vendor_id: u16, dedicated_bytes: u64 }
-    SystemEvent { provider: String, id: u32, unix_ms: u64 }
-    Utilization { cpu_percent: u8, memory_percent: u8 }
-    MemoryModule { bytes: u64, configured_mt_s: Option<u32> }
-    Volume { total_bytes: u64, free_bytes: u64, solid_state: Option<bool> }
-    SystemSnapshot { windows_build: u32, logical_processors: u16, uptime_seconds: u64 }
+/// Independent read-only sections. Each collector must return an error or a
+/// missing field rather than substituting false/zero for an unreadable setting.
+pub trait DiagnosticSettings {
+    fn windows_settings(&mut self) -> Result<WindowsSettings>;
+    fn power_details(&mut self) -> Result<PowerDetails>;
+    fn background(&mut self) -> Result<Background>;
+    fn game(&mut self) -> Result<Game>;
+    fn security(&mut self) -> Result<TournamentSecurity>;
+    fn optimizer_residue(&mut self) -> Result<OptimizerResidue>;
 }

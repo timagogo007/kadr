@@ -1,0 +1,10 @@
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+  <System>
+    <Provider Name="Display" />
+    <EventID Qualifiers="0">4101</EventID>
+    <TimeCreated SystemTime="2026-08-18T12:00:00.1234567Z" />
+    <Computer>DO-NOT-EXPORT</Computer>
+    <Security UserID="S-1-5-18" />
+  </System>
+  <EventData><Data>DO-NOT-EXPORT</Data></EventData>
+</Event>

@@ -42,6 +42,12 @@ pub struct FakePlatform {
     pub disks: Vec<Volume>,
     pub fortnite: bool,
     pub system_info: Option<SystemSnapshot>,
+    pub windows_settings: Option<WindowsSettings>,
+    pub power_details: Option<PowerDetails>,
+    pub background: Option<Background>,
+    pub game: Option<Game>,
+    pub security: Option<TournamentSecurity>,
+    pub optimizer_residue: Option<OptimizerResidue>,
     failures: BTreeMap<(Failure, usize), ()>,
     reads: usize,
     writes: usize,
@@ -169,7 +175,7 @@ impl EventLog for FakePlatform {
     }
 }
 impl PerfCounters for FakePlatform {
-    fn sample(&mut self) -> Result<Utilization> {
+    fn idle_sample(&mut self, _seconds: u8) -> Result<Utilization> {
         self.utilization.clone().ok_or(PlatformError::Unavailable)
     }
 }
@@ -191,6 +197,30 @@ impl Processes for FakePlatform {
 impl SystemInfo for FakePlatform {
     fn system(&mut self) -> Result<SystemSnapshot> {
         self.system_info.clone().ok_or(PlatformError::Unavailable)
+    }
+}
+impl DiagnosticSettings for FakePlatform {
+    fn windows_settings(&mut self) -> Result<WindowsSettings> {
+        self.windows_settings
+            .clone()
+            .ok_or(PlatformError::Unavailable)
+    }
+    fn power_details(&mut self) -> Result<PowerDetails> {
+        self.power_details.clone().ok_or(PlatformError::Unavailable)
+    }
+    fn background(&mut self) -> Result<Background> {
+        self.background.clone().ok_or(PlatformError::Unavailable)
+    }
+    fn game(&mut self) -> Result<Game> {
+        self.game.clone().ok_or(PlatformError::Unavailable)
+    }
+    fn security(&mut self) -> Result<TournamentSecurity> {
+        self.security.clone().ok_or(PlatformError::Unavailable)
+    }
+    fn optimizer_residue(&mut self) -> Result<OptimizerResidue> {
+        self.optimizer_residue
+            .clone()
+            .ok_or(PlatformError::Unavailable)
     }
 }
 impl Icmp for FakePlatform {

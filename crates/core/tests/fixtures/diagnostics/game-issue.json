@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "captured_at_unix_ms": 1787140800000,
+  "game": {
+    "status": "known",
+    "data": {
+      "installed": false
+    }
+  }
+}

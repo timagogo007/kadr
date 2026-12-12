@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "captured_at_unix_ms": 1787140800000,
+  "system": {
+    "status": "known",
+    "data": {
+      "windows_build": 26100,
+      "cpu_model": "Fixture CPU",
+      "physical_cores": 8,
+      "logical_processors": 16,
+      "uptime_seconds": 604800,
+      "installed_ram_bytes": 17179869184,
+      "laptop": false,
+      "source": "ac"
+    }
+  },
+  "windows": {
+    "status": "known",
+    "data": {
+      "game_mode": true,
+      "background_capture": false,
+      "saver": false,
+      "update_reboot_pending": false,
+      "update_downloading": false,
+      "vpn_active": false,
+      "proxy_active": false,
+      "pagefile_enabled": true
+    }
+  },
+  "power": {
+    "status": "known",
+    "data": {
+      "plan": "balanced",
+      "ac_mode": "best_performance",
+      "ac_cpu_max_percent": 100
+    }
+  },
+  "displays": {
+    "status": "known",
+    "data": [
+      {
+        "primary": true,
+        "dynamic_refresh": false,
+        "current_millihz": 240000,
+        "max_at_current_resolution_millihz": 240000,
+        "current_resolution": {
+          "width": 2560,
+          "height": 1440
+        },
+        "native_resolution": {
+          "width": 2560,
+          "height": 1440
+        },
+        "adapter_class": "discrete"
+      }
+    ]
+  },
+  "gpus": {
+    "status": "known",
+    "data": [
+      {
+        "fortnite_selected": false,
+        "model": "Fixture GPU",
+        "vendor_id": 4320,
+        "driver_date_unix_ms": 1771329600000,
+        "driver_version": "1.2.3",
+        "dedicated_bytes": 8589934592,
+        "negotiated_pcie_lanes_under_load": 16,
+        "max_pcie_lanes": 16,
+        "profile": {
+          "forces_vsync": false,
+          "frame_cap_fps": 0,
+          "prefers_max_power": true,
+          "shader_cache_enabled": true,
+          "instant_replay_enabled": false
+        },
+        "class": "integrated"
+      },
+      {
+        "fortnite_selected": true,
+        "model": "Fixture GPU",
+        "vendor_id": 4320,
+        "driver_date_unix_ms": 1771329600000,
+        "driver_version": "1.2.3",
+        "dedicated_bytes": 8589934592,
+        "negotiated_pcie_lanes_under_load": 16,
+        "max_pcie_lanes": 16,
+        "profile": {
+          "forces_vsync": false,
+          "frame_cap_fps": 0,
+          "prefers_max_power": true,
+          "shader_cache_enabled": true,
+          "instant_replay_enabled": false
+        },
+        "class": "discrete"
+      }
+    ]
+  },
+  "memory": {
+    "status": "known",
+    "data": [
+      {
+        "bytes": 8589934592,
+        "configured_mt_s": 3200,
+        "kind": "ddr4"
+      },
+      {
+        "bytes": 8589934592,
+        "configured_mt_s": 3200,
+        "kind": "ddr4"
+      }
+    ]
+  },
+  "volumes": {
+    "status": "known",
+    "data": [
+      {
+        "is_system": true,
+        "has_fortnite": true,
+        "medium": "ssd",
+        "health": "healthy",
+        "total_bytes": 107374182400,
+        "free_bytes": 21474836480,
+        "trim_enabled": true
+      },
+      {
+        "medium": "ssd",
+        "health": "healthy",
+        "trim_enabled": true
+      }
+    ]
+  },
+  "background": {
+    "status": "known",
+    "data": {
+      "enabled_startup_count": 10,
+      "running_overlay_count": 0,
+      "busy_monitoring_utility_count": 0,
+      "active_launcher_download_count": 0,
+      "third_party_antivirus_present": false
+    }
+  },
+  "idle": {
+    "status": "known",
+    "data": {
+      "cpu_percent": 10,
+      "memory_percent": 70,
+      "processes": [
+        {
+          "image_name": "fixture.exe",
+          "cpu_percent": 5,
+          "working_set_bytes": 268435456
+        }
+      ]
+    }
+  },
+  "fortnite_running": {
+    "status": "known",
+    "data": false
+  },
+  "game": {
+    "status": "known",
+    "data": {
+      "installed": true,
+      "vsync": false,
+      "fps_cap_millifps": 237000,
+      "window_mode": "fullscreen",
+      "renderer": "direct_x12",
+      "ini_read_only": false,
+      "gpu_preference": "high_performance",
+      "compatibility_flags": false
+    }
+  },
+  "network": {
+    "status": "known",
+    "data": [
+      {
+        "default_route": true,
+        "medium": "ethernet",
+        "max_supported_mbps": 1000,
+        "negotiated_mbps": 1000,
+        "eee_enabled": false,
+        "device_power_saving": false,
+        "background_bytes_per_second": 250000
+      },
+      {
+        "default_route": true,
+        "medium": "wifi",
+        "wifi_band": "ghz5",
+        "wifi_signal_percent": 50,
+        "wifi_channel": 36,
+        "device_power_saving": false,
+        "background_bytes_per_second": 25000
+      }
+    ]
+  },
+  "gateway": {
+    "status": "known",
+    "data": {
+      "received": 50,
+      "sent": 50,
+      "jitter_ms": 5
+    }
+  },
+  "events": {
+    "status": "known",
+    "data": [
+      {
+        "provider": "ForeignProvider",
+        "id": 4101,
+        "unix_ms": 1787054400000
+      },
+      {
+        "provider": "disk",
+        "id": 129,
+        "unix_ms": 1787054400000
+      },
+      {
+        "provider": "Display",
+        "id": 4101,
+        "unix_ms": 1784462400000
+      },
+      {
+        "provider": "Display",
+        "id": 4101,
+        "unix_ms": 1787227200000
+      }
+    ]
+  },
+  "security": {
+    "status": "known",
+    "data": {
+      "secure_boot": true,
+      "tpm": "ready2",
+      "iommu": true
+    }
+  },
+  "residue": {
+    "status": "known",
+    "data": {
+      "mmcss_overrides": false,
+      "priority_separation_override": false,
+      "memory_manager_overrides": false,
+      "global_timer_resolution_override": false,
+      "fortnite_ifeo_overrides": false,
+      "tcp_ack_overrides": false,
+      "fortnite_qos_policy": false,
+      "tcp_autotuning_not_normal": false
+    }
+  },
+  "bcd_timers": {
+    "UsePlatformClock": {
+      "status": "known",
+      "data": null
+    },
+    "UsePlatformTick": {
+      "status": "known",
+      "data": null
+    },
+    "DisableDynamicTick": {
+      "status": "known",
+      "data": null
+    }
+  }
+}

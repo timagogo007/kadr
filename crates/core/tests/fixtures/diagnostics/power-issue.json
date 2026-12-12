@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "captured_at_unix_ms": 1787140800000,
+  "power": {
+    "status": "known",
+    "data": {
+      "plan": "custom",
+      "ac_cpu_max_percent": 99
+    }
+  }
+}
