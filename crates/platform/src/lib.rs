@@ -1,5 +1,6 @@
 #![deny(unsafe_code)]
 
+mod driver;
 pub mod event_xml;
 pub mod fake;
 pub mod journal;
@@ -9,6 +10,7 @@ mod observation;
 #[allow(unsafe_code)] // Win32 FFI is confined to the native platform.
 pub mod windows;
 
+pub use driver::*;
 pub use mutation::*;
 pub use observation::*;
 

@@ -28,7 +28,7 @@ fn capture_export_import_round_trip_is_read_only() {
     assert_eq!(Snapshot::import(&catalog, &raw), Ok(snapshot.clone()));
     assert_eq!(snapshot.name(), "До настройки");
     assert_eq!(snapshot.captured_at_unix_ms(), 127);
-    assert_eq!(snapshot.entries().len(), 3);
+    assert_eq!(snapshot.entries().len(), 6);
     assert_eq!(
         snapshot.entries()[2].target,
         PortableTarget::FortniteIniReadOnly
@@ -150,4 +150,17 @@ fn initial_snapshot_is_persisted_once_and_never_silently_replaced() {
     );
     assert_eq!(store.records().unwrap(), vec![b"{".to_vec()]);
     assert_eq!(fake.writes(), 0);
+}
+
+#[test]
+fn old_initial_snapshot_remains_readable_without_authorizing_driver_targets() {
+    let catalog = catalog::production().unwrap();
+    let raw = Snapshot::capture(&catalog, &mut fixture(), "Baseline", 0)
+        .unwrap()
+        .export()
+        .unwrap();
+    let mut snapshot: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+    snapshot["entries"].as_array_mut().unwrap().truncate(3);
+    let old = Snapshot::import(&catalog, &serde_json::to_vec(&snapshot).unwrap()).unwrap();
+    assert_eq!(old.entries().len(), 3);
 }

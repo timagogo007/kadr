@@ -54,6 +54,7 @@
           {#if isOpen}
             <div id={`detail-${tweak.id}`} class="tweak-detail">
               <p>{c.tweak(tweak.id, 'details')}</p>
+              {#if tweak.flags.includes('nvidia') && tweak.kind === 'auto'}<p class="meta">{c.t('nvManual')}</p>{/if}
               {#if status?.reason}<p class="meta">{c.t(`reason.${status.reason}`)}</p>{/if}
               {#if tweak.flags.length}<ul class="flag-list">{#each tweak.flags as flag}<li>{c.t(`flag.${flag}`)}</li>{/each}</ul>{/if}
               {#if tweak.sources.length}

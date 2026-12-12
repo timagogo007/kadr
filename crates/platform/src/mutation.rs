@@ -1,4 +1,4 @@
-use crate::{PlatformError, Processes, Result};
+use crate::{DriverProfiles, DriverSetting, DriverValue, PlatformError, Processes, Result};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -74,6 +74,7 @@ pub enum Target {
     ActivePowerScheme,
     ConfiguredAcPowerMode,
     FileReadOnly(FileId),
+    FortniteDriver(DriverSetting),
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -83,11 +84,15 @@ pub enum Value {
     ActivePowerScheme(PowerScheme),
     ConfiguredAcPowerMode(AcPowerMode),
     FileReadOnly(Option<bool>),
+    FortniteDriver(DriverValue),
 }
 
 impl Target {
     #[must_use]
     pub fn accepts(&self, value: &Value) -> bool {
+        if let (Self::FortniteDriver(setting), Value::FortniteDriver(value)) = (self, value) {
+            return value.valid_for(*setting);
+        }
         matches!(
             (self, value),
             (Self::Registry(_), Value::Registry(_))
@@ -95,6 +100,17 @@ impl Target {
                 | (Self::ConfiguredAcPowerMode, Value::ConfiguredAcPowerMode(_))
                 | (Self::FileReadOnly(_), Value::FileReadOnly(_))
         )
+    }
+
+    /// Profile replacement is never an overridable value conflict.
+    #[must_use]
+    pub fn same_binding(&self, a: &Value, b: &Value) -> bool {
+        self.accepts(a)
+            && self.accepts(b)
+            && match (a, b) {
+                (Value::FortniteDriver(a), Value::FortniteDriver(b)) => a.profile == b.profile,
+                _ => true,
+            }
     }
 }
 
@@ -140,7 +156,7 @@ pub trait Files {
 
 /// Typed dispatch shared by the engine and platform implementations. Engine input
 /// is a catalog ID, not a caller-constructed target. No raw paths cross IPC.
-pub trait MutationPlatform: Registry + Power + Files + Processes {
+pub trait MutationPlatform: Registry + Power + Files + Processes + DriverProfiles {
     fn read(&mut self, target: &Target) -> Result<Value> {
         match target {
             Target::Registry(key) => self.registry_value(key).map(Value::Registry),
@@ -149,11 +165,26 @@ pub trait MutationPlatform: Registry + Power + Files + Processes {
                 self.configured_ac_mode().map(Value::ConfiguredAcPowerMode)
             }
             Target::FileReadOnly(id) => self.file_read_only(*id).map(Value::FileReadOnly),
+            Target::FortniteDriver(setting) => {
+                self.driver_value(*setting).map(Value::FortniteDriver)
+            }
         }
     }
 
-    fn write(&mut self, target: &Target, value: &Value) -> Result<()> {
+    fn write(&mut self, target: &Target, expected: &Value, value: &Value) -> Result<()> {
+        if !target.same_binding(expected, value) {
+            return Err(PlatformError::InvalidValue);
+        }
         match (target, value) {
+            (Target::FortniteDriver(setting), Value::FortniteDriver(value)) => {
+                let Value::FortniteDriver(expected) = expected else {
+                    return Err(PlatformError::InvalidValue);
+                };
+                if self.fortnite_running()? {
+                    return Err(PlatformError::GameRunning);
+                }
+                self.set_driver_value(*setting, *expected, *value)
+            }
             (Target::Registry(key), Value::Registry(value)) => {
                 self.set_registry_value(key, value.as_ref())
             }
@@ -177,4 +208,4 @@ pub trait MutationPlatform: Registry + Power + Files + Processes {
     }
 }
 
-impl<T: Registry + Power + Files + Processes> MutationPlatform for T {}
+impl<T: Registry + Power + Files + Processes + DriverProfiles> MutationPlatform for T {}

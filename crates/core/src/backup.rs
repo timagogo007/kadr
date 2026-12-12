@@ -1,7 +1,9 @@
 //! Portable inspection snapshots. Imported bytes never become mutation input.
 //! The private transaction journal, not a portable backup, authorizes rollback.
 use crate::catalog::Catalog;
-use kadr_platform::{AcPowerMode, FileId, MutationPlatform, PowerScheme, Target, Value};
+use kadr_platform::{
+    AcPowerMode, DriverSetting, DriverValue, FileId, MutationPlatform, PowerScheme, Target, Value,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use thiserror::Error;
@@ -15,6 +17,7 @@ pub enum PortableTarget {
     ActivePowerScheme,
     ConfiguredAcPowerMode,
     FortniteIniReadOnly,
+    FortniteDriver(DriverSetting),
 }
 
 impl PortableTarget {
@@ -23,6 +26,7 @@ impl PortableTarget {
             Target::ActivePowerScheme => Ok(Self::ActivePowerScheme),
             Target::ConfiguredAcPowerMode => Ok(Self::ConfiguredAcPowerMode),
             Target::FileReadOnly(FileId::FortniteUserSettings) => Ok(Self::FortniteIniReadOnly),
+            Target::FortniteDriver(setting) => Ok(Self::FortniteDriver(setting)),
             Target::Registry(_) => Err(BackupError::NotAllowed),
         }
     }
@@ -32,10 +36,12 @@ impl PortableTarget {
             Self::ActivePowerScheme => Target::ActivePowerScheme,
             Self::ConfiguredAcPowerMode => Target::ConfiguredAcPowerMode,
             Self::FortniteIniReadOnly => Target::FileReadOnly(FileId::FortniteUserSettings),
+            Self::FortniteDriver(setting) => Target::FortniteDriver(*setting),
         };
         match platform.read(&target) {
             Ok(Value::ActivePowerScheme(scheme)) => CapturedValue::Scheme(scheme),
             Ok(Value::ConfiguredAcPowerMode(mode)) => CapturedValue::AcMode(mode),
+            Ok(Value::FortniteDriver(value)) => CapturedValue::Driver(value),
             Ok(Value::FileReadOnly(value)) => CapturedValue::ReadOnly(value),
             _ => CapturedValue::Unavailable,
         }
@@ -54,6 +60,7 @@ pub enum CapturedValue {
     AcMode(AcPowerMode),
     /// None means the file was confirmed absent, not that access failed.
     ReadOnly(Option<bool>),
+    Driver(DriverValue),
     Unavailable,
 }
 
@@ -139,11 +146,19 @@ impl Snapshot {
                     )
                     | (_, CapturedValue::Unavailable)
             );
+            let compatible = compatible
+                || matches!((&entry.target, &entry.value),
+                (PortableTarget::FortniteDriver(setting), CapturedValue::Driver(value)) if value.valid_for(*setting));
             if !compatible || !remaining.remove(&entry.target) {
                 return Err(BackupError::NotAllowed);
             }
         }
-        if !remaining.is_empty() {
+        // Older schema-1 snapshots predate DRS. They remain readable; those
+        // missing entries do not authorize any new driver mutation.
+        if remaining
+            .iter()
+            .any(|target| !matches!(target, PortableTarget::FortniteDriver(_)))
+        {
             return Err(BackupError::NotAllowed);
         }
         Ok(Self(value))

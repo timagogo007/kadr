@@ -150,9 +150,10 @@ impl History {
                     return Err(JournalError::Invalid(seq));
                 }
                 let definition = catalog.get(tweak).ok_or(JournalError::NotAllowed(seq))?;
-                if deltas.iter().any(|delta| {
-                    !delta.target.accepts(&delta.before) || !delta.target.accepts(&delta.after)
-                }) {
+                if deltas
+                    .iter()
+                    .any(|delta| !delta.target.same_binding(&delta.before, &delta.after))
+                {
                     return Err(allowed);
                 }
                 match action {

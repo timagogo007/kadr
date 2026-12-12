@@ -264,7 +264,11 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
             let values = op
                 .check_apply(self.platform)
                 .and_then(|()| self.platform.read(&target))
-                .and_then(|before| op.desired(&before).map(|after| (before, after)));
+                .and_then(|before| {
+                    let after = op.desired(&before)?;
+                    op.check_values(self.platform, &before, &after)?;
+                    Ok((before, after))
+                });
             match values {
                 Ok((before, after)) => changes.push(Delta {
                     target,
@@ -285,7 +289,19 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
             .iter()
             .filter(|delta| delta.before == delta.after)
             .count();
-        let state = if matching == changes.len() {
+        let driver_drift = history.active.get(id).is_some_and(|intent| {
+            intent
+                .deltas
+                .iter()
+                .zip(&changes)
+                .any(|(applied, current)| {
+                    matches!(current.target, kadr_platform::Target::FortniteDriver(_))
+                        && applied.after != current.before
+                })
+        });
+        let state = if driver_drift {
+            State::Drifted
+        } else if matching == changes.len() {
             State::Applied
         } else if history.active.contains_key(id) {
             State::Drifted
@@ -314,6 +330,9 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
         for delta in intent.deltas.iter().filter(|d| d.before != d.after) {
             let current = self.platform.read(&delta.target)?;
             if matches!(current, kadr_platform::Value::FileReadOnly(None)) {
+                return Err(PlatformError::Unavailable.into());
+            }
+            if !delta.target.same_binding(&current, &delta.after) {
                 return Err(PlatformError::Unavailable.into());
             }
             drifted |= current != delta.after;
@@ -397,7 +416,8 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
             if delta.before != delta.after {
                 // A platform operation may report an error after some or all of its effect.
                 attempted.push(delta);
-                self.platform.write(&delta.target, &delta.after)?;
+                self.platform
+                    .write(&delta.target, &delta.before, &delta.after)?;
             }
         }
         for delta in changes {
@@ -419,7 +439,8 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
                 if current != delta.after {
                     return Err(StepFailure::Stale);
                 }
-                self.platform.write(&delta.target, &delta.before)?;
+                self.platform
+                    .write(&delta.target, &delta.after, &delta.before)?;
                 if self.platform.read(&delta.target)? != delta.before {
                     return Err(StepFailure::Verify);
                 }

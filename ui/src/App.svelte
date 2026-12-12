@@ -110,7 +110,7 @@
 
   function toggle(id: string) {
     fromBulk = false;
-    selected = selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id];
+    selected = selected.includes(id) ? selected.filter(item => item !== id) : [id];
   }
 
   function setOption(key: keyof Selection, value: boolean) {
@@ -127,7 +127,7 @@
     if (!canWrite || busy) return;
     clearNotice(); batch = undefined; pending = true;
     try { const result = await getPlan(); if (result.rows.length) plan = result; else note = 'noSafe'; }
-    catch (reason) { error = reason === 'profile_conflict' ? 'profileConflict' : reason === 'power_conflict' ? 'powerConflict' : 'previewError'; }
+    catch (reason) { error = reason === 'profile_conflict' ? 'profileConflict' : reason === 'power_conflict' ? 'powerConflict' : reason === 'single_change' ? 'singleChange' : 'previewError'; }
     finally { pending = false; }
   }
 

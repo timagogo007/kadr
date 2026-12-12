@@ -23,5 +23,5 @@ pub(crate) const GATEWAY_JITTER_MS: u32 = 5; // Pilot local-link heuristic, not 
 pub(crate) const BACKGROUND_BYTES_PER_SECOND: u64 = 1_000_000; // ~8 Mbps, pilot threshold.
 pub(super) const VRAM_BYTES_WARN: u64 = 4 * GIB; // Review DX12 quality only; not a requirement.
 // Accept fractional rates and the common VRR cap ~3 FPS below refresh (§5.9).
-pub(super) const FPS_CAP_TOLERANCE_MILLI: u32 = 3_100;
+pub(crate) const FPS_CAP_TOLERANCE_MILLI: u32 = 3_100;
 pub(super) const REFRESH_TOLERANCE_MILLI: u32 = 500; // Ignore 59.94 vs 60 Hz representations.

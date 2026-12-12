@@ -13,22 +13,28 @@ pub struct Rule {
 
 impl Rule {
     pub fn evaluate(&self, snapshot: &Snapshot) -> Check {
+        let automatic_tweak = match self.id {
+            "gpu.power_mode" => Some("nv.power_max"),
+            "gpu.vsync" => Some("nv.vsync_app"),
+            "gpu.frame_cap" => Some("nv.frame_limit_fix"),
+            "fn.ini_readonly" => Some("fn.ini_readonly_fix"),
+            _ => None,
+        };
+        let automatic_tweak = automatic_tweak.filter(|id| {
+            matches!(
+                snapshot.tweaks.get(*id),
+                Some(TweakStatus::NotApplied | TweakStatus::Partial)
+            )
+        });
         Check {
             id: self.id.into(),
             group: self.group,
             severity: self.severity,
-            remedy: match self.id {
-                "fn.ini_readonly"
-                    if matches!(
-                        snapshot.tweaks.get("fn.ini_readonly_fix"),
-                        Some(TweakStatus::NotApplied | TweakStatus::Partial)
-                    ) =>
-                {
-                    Remedy::Tweak("fn.ini_readonly_fix".into())
-                }
-                _ => self
-                    .guide
-                    .map_or(Remedy::None, |id| Remedy::Guide(id.into())),
+            remedy: if let Some(id) = automatic_tweak {
+                Remedy::Tweak(id.into())
+            } else {
+                self.guide
+                    .map_or(Remedy::None, |id| Remedy::Guide(id.into()))
             },
             outcome: (self.condition)(snapshot),
         }
@@ -89,15 +95,15 @@ rules! {
         Some(GpuClass::Integrated) => Outcome::NotApplicable,
         None => Outcome::Unknown,
     });
-    "gpu.vsync", Graphics, WorthFixing, guide, |s| flag(selected_gpu(s).and_then(|g| g.profile.forces_vsync));
+    "gpu.vsync", Graphics, WorthFixing, guide, |s| flag(profile(s).and_then(|p| p.forces_vsync));
     "gpu.frame_cap", Graphics, WorthFixing, guide, |s| measured(|| {
-        let cap = u64::from(selected_gpu(s)?.profile.frame_cap_fps?) * 1_000;
+        let cap = u64::from(profile(s)?.frame_cap_fps?) * 1_000;
         if cap == 0 { return value(false, cap, Unit::Millifps); }
         let target = u64::from(primary_refresh(s)?);
         Some((cap + u64::from(FPS_CAP_TOLERANCE_MILLI) < target, cmp(cap, target, Unit::Millifps)))
     });
-    "gpu.power_mode", Graphics, GoodToKnow, guide, |s| flag(selected_gpu(s).and_then(|g| g.profile.prefers_max_power).map(|x| !x));
-    "gpu.shader_cache", Graphics, WorthFixing, guide, |s| flag(selected_gpu(s).and_then(|g| g.profile.shader_cache_enabled).map(|x| !x));
+    "gpu.power_mode", Graphics, GoodToKnow, guide, |s| flag(profile(s).and_then(|p| p.prefers_max_power).map(|x| !x));
+    "gpu.shader_cache", Graphics, WorthFixing, guide, |s| flag(profile(s).and_then(|p| p.shader_cache_enabled).map(|x| !x));
     "gpu.replay", Graphics, WorthFixing, guide, |s| every(&s.gpus, |g, _| flag(g.profile.instant_replay_enabled));
     "gpu.vram", Graphics, WorthFixing, guide, |s| dx12(s, |g| measured(|| {
         let vram = g.dedicated_bytes?;
@@ -315,6 +321,12 @@ fn links(s: &Snapshot, medium: LinkMedium, f: impl Fn(&NetLink) -> Outcome) -> O
     })
 }
 
+fn profile(s: &Snapshot) -> Option<&DriverProfile> {
+    s.nvidia_profile
+        .value()
+        .or_else(|| selected_gpu(s).map(|adapter| &adapter.profile))
+}
+
 fn selected_gpu(s: &Snapshot) -> Option<&GpuAdapter> {
     let mut selected = s
         .gpus
@@ -348,9 +360,7 @@ fn dx12(s: &Snapshot, f: impl FnOnce(&GpuAdapter) -> Outcome) -> Outcome {
 }
 
 fn primary_refresh(s: &Snapshot) -> Option<u32> {
-    let mut displays = s.displays.value()?.iter().filter(|d| d.primary);
-    let hz = displays.next()?.current_millihz.filter(|&x| x > 0)?;
-    displays.next().is_none().then_some(hz)
+    primary_display_refresh(s.displays.value()?).ok()
 }
 
 fn refresh(d: &DisplayRefresh) -> Outcome {

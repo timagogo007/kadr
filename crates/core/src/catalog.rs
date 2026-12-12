@@ -1,6 +1,6 @@
 use kadr_platform::{
-    AcPowerMode, FileId, MutationPlatform, PlatformError, PowerScheme, RegistryKey, RegistryValue,
-    Target, Value,
+    AcPowerMode, DriverOrigin, DriverSetting, DriverValue, FileId, MutationPlatform, PlatformError,
+    PowerScheme, RegistryKey, RegistryValue, Target, Value,
 };
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -65,6 +65,7 @@ pub enum Operation {
     PowerSchemeActivate(PowerScheme),
     PowerModeSet(AcPowerMode),
     FileReadOnly(FileId, bool),
+    DriverProfileSetting(DriverSetting),
 }
 
 impl Operation {
@@ -75,6 +76,7 @@ impl Operation {
             Self::PowerSchemeActivate(_) => Target::ActivePowerScheme,
             Self::PowerModeSet(_) => Target::ConfiguredAcPowerMode,
             Self::FileReadOnly(id, _) => Target::FileReadOnly(*id),
+            Self::DriverProfileSetting(setting) => Target::FortniteDriver(*setting),
         }
     }
 
@@ -103,8 +105,31 @@ impl Operation {
                 }
                 platform.check_file_read_only_write(*id)
             }
+            Self::DriverProfileSetting(_) if platform.fortnite_running()? => {
+                Err(PlatformError::GameRunning)
+            }
             _ => Ok(()),
         }
+    }
+
+    pub(crate) fn check_values(
+        &self,
+        platform: &mut impl MutationPlatform,
+        before: &Value,
+        after: &Value,
+    ) -> Result<(), PlatformError> {
+        if let (Self::DriverProfileSetting(DriverSetting::FrameLimit), Value::FortniteDriver(value)) =
+            (self, before)
+            && before != after
+        {
+            let cap = value.origin.dword().ok_or(PlatformError::Unavailable)?;
+            if cap * 1_000 + crate::diagnostics::thresholds::FPS_CAP_TOLERANCE_MILLI
+                >= platform.driver_primary_millihz()?
+            {
+                return Err(PlatformError::Unavailable);
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn desired(&self, before: &Value) -> Result<Value, PlatformError> {
@@ -123,6 +148,28 @@ impl Operation {
                 Ok(Value::FileReadOnly(Some(*read_only)))
             }
             (Self::FileReadOnly(..), Value::FileReadOnly(None)) => Err(PlatformError::Unavailable),
+            (Self::DriverProfileSetting(setting), Value::FortniteDriver(value))
+                if value.valid_for(*setting) =>
+            {
+                let desired = setting.recommended();
+                let matches = value.origin.dword() == Some(desired);
+                let change = match setting {
+                    DriverSetting::Power => !matches,
+                    DriverSetting::Vsync => value
+                        .origin
+                        .dword()
+                        .is_some_and(DriverSetting::forces_vsync),
+                    DriverSetting::FrameLimit => value.origin.dword().is_some_and(|n| n != 0),
+                };
+                Ok(Value::FortniteDriver(if change {
+                    DriverValue {
+                        origin: DriverOrigin::User(desired),
+                        ..*value
+                    }
+                } else {
+                    *value
+                }))
+            }
             _ => Err(PlatformError::InvalidValue),
         }
     }
@@ -262,6 +309,7 @@ pub fn select_safe<'a>(
             tweak.kind == Kind::Auto
                 && tweak.risk == Risk::Safe
                 && tweak.id != "win.mpo_off"
+                && !tweak.flags.contains(&Flag::Nvidia)
                 && (!tweak.flags.contains(&Flag::Repair) || diagnosed_repairs.contains(tweak.id))
                 && (!tweak.flags.contains(&Flag::GameSettings) || options.game_settings)
                 && (!tweak.flags.contains(&Flag::VisualChange) || options.visual_changes)

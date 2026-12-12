@@ -12,6 +12,7 @@ const WIN_REFRESH: &str = "https://support.microsoft.com/en-us/windows/change-th
 const WIN_HAGS: &str =
     "https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/";
 const WIN_TIPS: &str = "https://support.microsoft.com/en-us/windows/experience/performance-optimization/tips-to-improve-pc-performance-in-windows";
+const NV_DRS: &str = "https://docs.nvidia.com/nvapi/group__drsapi.html";
 const NV_MPO: &str = "https://nvidia.custhelp.com/app/answers/detail/a_id/5157/";
 const NV_3D: &str = "https://www.nvidia.com/content/Control-Panel-Help/vLatest/en-us/mergedProjects/3D%20Settings/Manage_3D_Settings_%28reference%29.htm";
 const NV_LATENCY: &str =
@@ -203,34 +204,40 @@ pub(super) fn entries() -> Vec<Tweak> {
             "nv.power_max",
             "fps",
             "drivers",
-            Guide,
+            Auto,
             Safe,
             Medium,
             [Nvidia, RestartGame],
-            [NV_3D, NV_LATENCY],
-            []
+            [NV_DRS, NV_3D, NV_LATENCY],
+            [Operation::DriverProfileSetting(
+                kadr_platform::DriverSetting::Power
+            )]
         ),
         row!(
             "nv.vsync_app",
             "fps",
             "drivers",
-            Guide,
+            Auto,
             Safe,
             Medium,
-            [Nvidia, RestartGame],
-            [NV_3D],
-            []
+            [Nvidia, RestartGame, Repair],
+            [NV_DRS, NV_3D],
+            [Operation::DriverProfileSetting(
+                kadr_platform::DriverSetting::Vsync
+            )]
         ),
         row!(
             "nv.frame_limit_fix",
             "fps",
             "drivers",
-            Guide,
+            Auto,
             Safe,
             DependsOnPc,
-            [Nvidia, RestartGame],
-            [NV_3D],
-            []
+            [Nvidia, RestartGame, Repair],
+            [NV_DRS, NV_3D],
+            [Operation::DriverProfileSetting(
+                kadr_platform::DriverSetting::FrameLimit
+            )]
         ),
         row!(
             "nv.shader_cache_on",

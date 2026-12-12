@@ -16,6 +16,7 @@ pub struct FakeState {
     pub scheme: PowerScheme,
     pub ac_mode: Option<AcPowerMode>,
     pub files: BTreeMap<FileId, FileValue>,
+    pub driver: BTreeMap<DriverSetting, DriverValue>,
 }
 
 impl Default for FakeState {
@@ -25,6 +26,7 @@ impl Default for FakeState {
             scheme: PowerScheme([0; 16]),
             ac_mode: None,
             files: BTreeMap::new(),
+            driver: BTreeMap::new(),
         }
     }
 }
@@ -275,5 +277,32 @@ impl JournalStore for MemoryJournal {
         }
         self.entries.push(record.to_vec());
         Ok(())
+    }
+}
+
+impl DriverProfiles for FakePlatform {
+    fn driver_value(&mut self, setting: DriverSetting) -> Result<DriverValue> {
+        self.read_step()?;
+        self.state
+            .driver
+            .get(&setting)
+            .copied()
+            .ok_or(PlatformError::Unavailable)
+    }
+    fn set_driver_value(
+        &mut self,
+        setting: DriverSetting,
+        expected: DriverValue,
+        value: DriverValue,
+    ) -> Result<()> {
+        if self.state.driver.get(&setting) != Some(&expected) || expected.profile != value.profile {
+            return Err(PlatformError::Unavailable);
+        }
+        self.write_step(|state| {
+            state.driver.insert(setting, value);
+        })
+    }
+    fn driver_primary_millihz(&mut self) -> Result<u32> {
+        primary_display_refresh(&self.display)
     }
 }

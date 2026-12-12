@@ -55,7 +55,8 @@ export type Tweak = {
 };
 export type Selection = { game_settings: boolean; visual_changes: boolean };
 export type Change = { target: string; before: Value; after: Value };
-export type Value = { kind: 'label'; id: string } | { kind: 'literal'; value: string };
+export type Value = { kind: 'label'; id: string } | { kind: 'literal'; value: string }
+  | { kind: 'driver'; id: string; origin: string; number: number };
 export type PlanRow = { id: string; changes: Change[]; drifted?: boolean; reboot?: boolean };
 export type Plan = { token: string; action: 'apply' | 'revert'; rows: PlanRow[] };
 export type ResultRow = { id: string; status: 'applied' | 'reverted' | 'skipped' | 'failed'; reason?: string };
@@ -72,7 +73,7 @@ export function canSelect(status?: TweakStatus): boolean {
 export function safeIds(catalog: Tweak[], analysis: Analysis | undefined, options: Selection): string[] {
   const repairs = new Set(analysis?.checks.flatMap(c => c.outcome.status === 'finding' && c.remedy.kind === 'tweak' ? [c.remedy.id] : []));
   const ids = catalog.filter(t => t.kind === 'auto' && t.can_write === true && t.risk === 'safe' && t.id !== 'win.mpo_off' &&
-    canSelect(analysis?.snapshot.tweaks?.[t.id]) &&
+    !t.flags.includes('nvidia') && canSelect(analysis?.snapshot.tweaks?.[t.id]) &&
     (!t.flags.includes('repair') || repairs.has(t.id)) &&
     (!t.flags.includes('game_settings') || options.game_settings) &&
     (!t.flags.includes('visual_change') || options.visual_changes)).map(t => t.id);

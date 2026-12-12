@@ -1,4 +1,5 @@
 //! Windows native backend. Keep handles, untrusted OS data and unsafe FFI here.
+mod epic_install;
 mod events;
 mod files;
 mod gpu;
@@ -6,6 +7,7 @@ mod icmp;
 mod identity;
 mod local_link;
 mod network;
+mod nvapi;
 pub use local_link::LocalProbe;
 mod smbios;
 pub use identity::InteractiveUser;

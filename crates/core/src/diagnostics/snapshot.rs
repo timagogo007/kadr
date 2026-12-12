@@ -88,6 +88,8 @@ pub struct Snapshot {
     #[serde(default)]
     pub gpus: Readout<Vec<GpuAdapter>>,
     #[serde(default)]
+    pub nvidia_profile: Readout<DriverProfile>,
+    #[serde(default)]
     pub memory: Readout<Vec<MemoryModule>>,
     #[serde(default)]
     pub volumes: Readout<Vec<Volume>>,
@@ -125,6 +127,7 @@ impl Default for Snapshot {
             power: Default::default(),
             displays: Default::default(),
             gpus: Default::default(),
+            nvidia_profile: Default::default(),
             memory: Default::default(),
             volumes: Default::default(),
             background: Default::default(),
@@ -209,6 +212,7 @@ pub fn collect(
     progress(Step::Graphics);
     let displays = platform.refresh_rates().into();
     let gpus = platform.adapters().into();
+    let nvidia_profile = platform.nvidia_profile().into();
     progress(Step::MemoryAndStorage);
     let memory = platform.memory_modules().into();
     let volumes = platform.volumes().into();
@@ -239,6 +243,7 @@ pub fn collect(
         power,
         displays,
         gpus,
+        nvidia_profile,
         memory,
         volumes,
         background,

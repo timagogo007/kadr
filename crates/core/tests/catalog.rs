@@ -212,3 +212,128 @@ fn read_only_fix_is_evidence_gated_and_never_edits_file_bytes() {
     assert_eq!(engine.revert(&preview, false, 3), Ok(Execution::Reverted));
     assert_eq!(fake.state, before);
 }
+
+fn nv_fake(
+    setting: kadr_platform::DriverSetting,
+    origin: kadr_platform::DriverOrigin,
+) -> FakePlatform {
+    use kadr_platform::{DisplayRefresh, DriverValue};
+    let mut fake = FakePlatform::default();
+    fake.state.driver.insert(
+        setting,
+        DriverValue {
+            profile: [0x42; 32],
+            origin,
+        },
+    );
+    fake.display.push(DisplayRefresh {
+        primary: true,
+        current_millihz: Some(144_000),
+        ..Default::default()
+    });
+    fake
+}
+
+#[test]
+fn nvidia_round_trips_missing_user_and_inherited_settings() {
+    use kadr_platform::{DriverOrigin::*, DriverSetting::*};
+    let catalog = catalog::production().unwrap();
+    for (id, setting, initial) in [
+        ("nv.power_max", Power, Absent),
+        ("nv.power_max", Power, Predefined(5)),
+        ("nv.power_max", Power, Base(2)),
+        ("nv.power_max", Power, User(0)),
+        ("nv.power_max", Power, Global(1)),
+        ("nv.vsync_app", Vsync, Global(0x47814940)),
+        ("nv.vsync_app", Vsync, User(0x08416747)),
+        ("nv.frame_limit_fix", FrameLimit, Default(60)),
+        ("nv.frame_limit_fix", FrameLimit, User(0)),
+    ] {
+        let no_change =
+            initial.dword() == Some(setting.recommended()) || initial == User(0x08416747);
+        round_trip(
+            &catalog,
+            id,
+            nv_fake(setting, initial),
+            if no_change {
+                State::Applied
+            } else {
+                State::NotApplied
+            },
+        );
+    }
+    assert_eq!(catalog.get("nv.shader_cache_on").unwrap().kind, Kind::Guide);
+}
+
+#[test]
+fn nvidia_checks_display_game_profile_identity_and_compensates_on_failures() {
+    use kadr_platform::{DriverOrigin::*, DriverSetting::*};
+    let catalog = catalog::production().unwrap();
+    for (id, setting, initial) in [
+        ("nv.power_max", Power, Absent),
+        ("nv.vsync_app", Vsync, Global(0x47814940)),
+        ("nv.frame_limit_fix", FrameLimit, User(60)),
+    ] {
+        for failure in [
+            Failure::WriteBefore,
+            Failure::WriteAfter,
+            Failure::IgnoreWrite,
+        ] {
+            let mut fake = nv_fake(setting, initial);
+            let before = fake.state.clone();
+            fake.fail_on(failure, 1);
+            let mut journal = MemoryJournal::default();
+            let mut engine = Engine::new(&mut fake, &mut journal, &catalog);
+            let preview = engine.detect(id).unwrap();
+            assert!(engine.apply(&preview, 0).is_err());
+            assert_eq!(fake.state, before);
+            assert!(
+                !kadr_core::journal::load(&journal, &catalog)
+                    .unwrap()
+                    .incomplete()
+            );
+        }
+    }
+    let id = "nv.frame_limit_fix";
+    let mut fake = nv_fake(FrameLimit, User(60));
+    let mut journal = MemoryJournal::default();
+    let mut engine = Engine::new(&mut fake, &mut journal, &catalog);
+    let preview = engine.detect(id).unwrap();
+    assert!(
+        catalog::select_safe(
+            &catalog,
+            std::slice::from_ref(&preview),
+            &BTreeSet::from([id]),
+            Default::default()
+        )
+        .is_empty()
+    );
+    fake.display[0].current_millihz = Some(60_000);
+    assert!(
+        Engine::new(&mut fake, &mut journal, &catalog)
+            .apply(&preview, 0)
+            .is_err()
+    );
+    fake.display[0].current_millihz = Some(144_000);
+    fake.fortnite = true;
+    assert!(
+        Engine::new(&mut fake, &mut journal, &catalog)
+            .apply(&preview, 0)
+            .is_err()
+    );
+    assert_eq!(fake.writes(), 0);
+    fake.fortnite = false;
+    assert_eq!(
+        Engine::new(&mut fake, &mut journal, &catalog).apply(&preview, 0),
+        Ok(Execution::Applied)
+    );
+    let revert = Engine::new(&mut fake, &mut journal, &catalog)
+        .preview_revert(id)
+        .unwrap();
+    fake.state.driver.get_mut(&FrameLimit).unwrap().profile = [0x2b; 32];
+    let mut engine = Engine::new(&mut fake, &mut journal, &catalog);
+    assert_eq!(engine.detect(id).unwrap().state, State::Drifted);
+    assert!(engine.preview_revert(id).is_err());
+    assert!(engine.revert(&revert, true, 1).is_err());
+    assert_eq!(fake.writes(), 1);
+}

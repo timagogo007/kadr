@@ -45,7 +45,11 @@ export function copyFor(language: Language) {
       case 'tpm': return t(`tpm.${fact.state}`);
     }
   }
-  const value = (v: Value) => v.kind === 'literal' ? v.value : t(`value.${v.id}`);
+  const value = (v: Value) => {
+    if (v.kind === 'literal') return v.value;
+    if (v.kind === 'label') return t(`value.${v.id}`);
+    return t('driverValue', { value: t(`value.${v.id}`, { number: v.number }), origin: t(`origin.${v.origin}`) });
+  };
   return { t, tweak, rule, num, date, unit, fact, value };
 }
 export type Copy = ReturnType<typeof copyFor>;
