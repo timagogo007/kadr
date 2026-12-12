@@ -6,6 +6,8 @@ rust-version.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 kadr-core = { path = "../crates/core" }
+kadr-platform = { path = "../crates/platform" }
+serde_json.workspace = true
 tauri = "2"
 tauri-plugin-single-instance = "2"
 

@@ -35,4 +35,24 @@ jobs:
       - run: npm run build
         working-directory: ui
       - run: rustup toolchain install stable --profile minimal
-      - run: cargo +stable check --locked -p kadr --target x86_64-pc-windows-msvc
+      - run: cargo +stable build --locked -p kadr --target x86_64-pc-windows-msvc --features tauri/custom-protocol
+      - name: Smoke test the analysis CLI
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'target/x86_64-pc-windows-msvc/debug/kadr.exe'
+          $out = 'kadr-smoke.json'
+          $process = Start-Process -FilePath $exe -ArgumentList '--analyze', '--json', $out -PassThru
+          if (!$process.WaitForExit(60000)) { $process.Kill(); throw 'Kadr analysis timed out' }
+          if ($process.ExitCode -ne 0) { throw "Kadr exited with $($process.ExitCode)" }
+          $document = Get-Content -Raw -LiteralPath $out | ConvertFrom-Json -AsHashtable
+          if ($document.schema -ne 1 -or $document.snapshot.system.status -ne 'known' -or
+              $document.snapshot.system.data.windows_build -lt 22000 -or
+              $document.checks.Count -lt 1 -or !$document.Contains('findings')) {
+            throw 'Invalid Kadr diagnostic report'
+          }
+          Remove-Item -LiteralPath $out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kadr-windows-x64-smoke
+          path: target/x86_64-pc-windows-msvc/debug/kadr.exe
+          if-no-files-found: error

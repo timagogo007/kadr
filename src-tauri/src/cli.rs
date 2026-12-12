@@ -1,0 +1,64 @@
+//! Explicit process-entry CLI. Never dispatch these arguments from IPC or from
+//! the single-instance callback. Analysis never creates Kadr's private store.
+use kadr_core::{catalog, diagnostics};
+use kadr_platform::{PlatformError, journal::JournalStore, windows};
+use std::{
+    ffi::OsString,
+    fs::OpenOptions,
+    io::Write,
+    path::Path,
+    process::ExitCode,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+struct UnavailableHistory;
+impl JournalStore for UnavailableHistory {
+    fn records(&self) -> kadr_platform::Result<Vec<Vec<u8>>> {
+        Err(PlatformError::Unavailable)
+    }
+    fn append(&mut self, _: usize, _: &[u8]) -> kadr_platform::Result<()> {
+        Err(PlatformError::Unavailable)
+    }
+}
+
+fn analyze(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let mut platform = windows::WindowsPlatform;
+    let catalog = catalog::production()?;
+    let now = u64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())?;
+    let snapshot = diagnostics::collect(
+        &mut platform,
+        &mut UnavailableHistory,
+        &catalog,
+        now,
+        |_| {},
+    );
+    let analysis = diagnostics::analyze(snapshot)?;
+    let report = serde_json::json!({
+        "schema": 1, "snapshot": analysis.snapshot, "checks": analysis.checks,
+        "findings": analysis.findings().collect::<Vec<_>>(),
+    });
+    let document = serde_json::to_vec_pretty(&report)?;
+    // Explicit output file only. Refuse existing files, including symlinks; no
+    // overwrite, mkdir, recovery, or output paths from an untrusted WebView.
+    let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
+    file.write_all(&document)?;
+    file.sync_all()?;
+    Ok(())
+}
+
+pub(super) fn run(args: &[OsString]) -> ExitCode {
+    match args {
+        [command, flag, out] if command == "--analyze" && flag == "--json" && !out.is_empty() => {
+            // Allow read-only automated analysis on a current x64 Server runner;
+            // GUI and mutations require a supported Windows 11 client.
+            if !windows::supports_windows_x64() {
+                return ExitCode::from(3);
+            }
+            match analyze(Path::new(out)) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(_) => ExitCode::FAILURE,
+            }
+        }
+        _ => ExitCode::from(2),
+    }
+}

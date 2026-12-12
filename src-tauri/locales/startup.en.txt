@@ -1,0 +1,1 @@
+Kadr requires Windows 11 (build 22000 or later) on an x64 PC.
