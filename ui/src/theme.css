@@ -108,7 +108,7 @@ a { color: var(--accent); text-underline-offset: 4px; }
 .nav { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 24px; }
 .nav-main, .nav-foot { display: grid; gap: 4px; }
 .nav button { justify-content: flex-start; border-color: transparent; background: transparent; color: var(--secondary); }
-.nav button[aria-current='page'] { color: var(--text); background: var(--control); border-color: var(--line); border-inline-start: 2px solid var(--accent); padding-inline-start: 11px; }
+.nav button[aria-current='page'] { color: var(--text); background: var(--control); border-color: var(--line); border-inline-start-color: var(--accent); }
 .nav svg { color: var(--secondary); }
 main { overflow: auto; }
 .page { max-width: 1440px; margin: 0 auto; padding: 32px; display: grid; gap: 24px; align-content: start; }
@@ -213,7 +213,6 @@ dialog::backdrop { background: var(--scrim); }
   .brand { padding-inline: 4px; }
   .nav, .nav-main, .nav-foot { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-start; }
   .nav button { padding-inline: 8px; }
-  .nav button[aria-current='page'] { padding-inline-start: 7px; }
   main { overflow: visible; }
   .page { padding: 16px; }
   .bench { grid-template-columns: 1fr; }

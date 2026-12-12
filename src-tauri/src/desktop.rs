@@ -98,6 +98,7 @@ pub(super) fn bootstrap(state: tauri::State<'_, Desktop>) -> Result<Value, &'sta
     let catalog: Vec<_> = catalog.iter().map(|t| json!({
         "id": t.id, "category": t.category, "subcategory": t.subcategory,
         "kind": t.kind, "risk": t.risk, "effect": t.effect, "flags": t.flags, "sources": t.sources,
+        "can_write": opposite(t.id).is_ok(),
     })).collect();
     let settings = *state.settings.lock().map_err(|_| UNAVAILABLE)?;
     Ok(
@@ -298,7 +299,11 @@ pub(super) async fn preview_apply(
     // Only the native power adapters are cleared for GUI writes. Never route
     // a guide, registry key, file path or a generic catalog target to a setter.
     let [id] = ids.as_slice() else {
-        return Err(UNAVAILABLE);
+        return Err(if ids.len() > 1 {
+            "power_conflict"
+        } else {
+            UNAVAILABLE
+        });
     };
     let alternative = opposite(id)?;
     tauri::async_runtime::spawn_blocking(move || {

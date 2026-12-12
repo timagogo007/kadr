@@ -43,7 +43,7 @@
         {#each rows as tweak (tweak.id)}
           {@const isOpen = expanded === tweak.id}
           {@const status = analysis?.snapshot.tweaks?.[tweak.id]}
-          {@const selectable = canWrite && tweak.kind === 'auto' && canSelect(status)}
+          {@const selectable = canWrite && tweak.can_write && tweak.kind === 'auto' && canSelect(status)}
           <div class="tweak-row" class:chosen={selected.includes(tweak.id)} id={`row-${tweak.id}`}>
             <input type="checkbox" checked={selected.includes(tweak.id)} disabled={!selectable || busy} onchange={() => toggle(tweak.id)} aria-label={c.t('selectionLabel', { name: c.tweak(tweak.id) })} />
             <button class="expand" type="button" aria-expanded={isOpen} aria-controls={isOpen ? `detail-${tweak.id}` : undefined} onclick={() => expand(tweak.id)}>
@@ -52,7 +52,7 @@
             <span class="row-summary">{c.tweak(tweak.id, 'summary')}</span>
             <span class="signal" data-tone={tweak.risk}><span class="dot"></span>{c.t(tweak.risk)}</span>
             <span class="row-effect">{c.t(tweak.effect)}</span>
-            <span class="row-status">{c.t(tweak.kind === 'auto' ? status?.state ?? 'unchecked' : tweak.kind === 'guide' ? 'manual' : 'detect')}</span>
+            <span class="row-status">{c.t(tweak.kind === 'auto' ? tweak.can_write ? status?.state ?? 'unchecked' : 'unavailable' : tweak.kind === 'guide' ? 'manual' : 'detect')}</span>
           </div>
           {#if isOpen}
             <div id={`detail-${tweak.id}`} class="tweak-detail">
@@ -66,7 +66,7 @@
               {/if}
               <div class="actions">
                 {#if selectable}<button type="button" disabled={busy} class="primary" onclick={() => review(tweak.id)}>{c.t('reviewOne')}</button>{/if}
-                {#if canWrite && tweak.kind === 'auto' && (status?.state === 'applied' || status?.state === 'drifted')}
+                {#if canWrite && tweak.can_write && tweak.kind === 'auto' && (status?.state === 'applied' || status?.state === 'drifted')}
                   <button type="button" disabled={busy} onclick={() => revert(tweak.id)}>{c.t('revert')}</button>
                 {/if}
               </div>

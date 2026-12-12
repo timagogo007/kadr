@@ -126,7 +126,7 @@
       batch = result.batch;
       if (result.analysis) analysis = result.analysis;
       selected = selected.filter(id => !ids.includes(id) && canSelect(analysis?.snapshot.tweaks?.[id]));
-    } catch { error = 'executeError'; }
+    } catch (reason) { error = reason === 'profile_conflict' ? 'profileConflict' : reason === 'power_conflict' ? 'powerConflict' : 'executeError'; }
     finally { executing = false; plan = undefined; await tick(); if (batch) resultHeading?.focus(); }
     if (screen === 'history') await reloadHistory(false);
   }

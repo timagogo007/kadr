@@ -55,7 +55,29 @@ pub fn save_report(owner: isize, title: &str, content: &[u8]) -> Result<bool> {
     let Some(Component::Normal(last)) = path.components().next_back() else {
         return Err(PlatformError::InvalidValue);
     };
-    if last.to_string_lossy().contains(':')
+    let name = last.to_string_lossy();
+    let device = name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+        .to_ascii_uppercase();
+    // Windows DOS device aliases can be recognized even with a .txt suffix.
+    let reserved = matches!(
+        device.as_str(),
+        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+    ) || device
+        .strip_prefix("COM")
+        .or_else(|| device.strip_prefix("LPT"))
+        .is_some_and(|index| {
+            matches!(
+                index,
+                "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+            )
+        });
+    if reserved
+        || name.contains(':')
+        || name.ends_with(['.', ' '])
         || !path
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))

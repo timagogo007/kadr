@@ -51,7 +51,7 @@ export type Diff = { resolved: string[]; appeared: string[]; regressed: string[]
 export type Tweak = {
   id: string; category: 'fps' | 'ping'; subcategory: string; kind: 'auto' | 'guide' | 'detect';
   risk: 'safe' | 'test_first' | 'risky'; effect: 'high' | 'medium' | 'low' | 'depends_on_pc';
-  flags: string[]; sources: string[];
+  flags: string[]; sources: string[]; can_write?: boolean;
 };
 export type Selection = { game_settings: boolean; visual_changes: boolean };
 export type Change = { target: string; before: Value; after: Value };
@@ -71,9 +71,11 @@ export function canSelect(status?: TweakStatus): boolean {
 // catalog, live status, flags and trusted findings; this is not a write grant.
 export function safeIds(catalog: Tweak[], analysis: Analysis | undefined, options: Selection): string[] {
   const repairs = new Set(analysis?.checks.flatMap(c => c.outcome.status === 'finding' && c.remedy.kind === 'tweak' ? [c.remedy.id] : []));
-  return catalog.filter(t => t.kind === 'auto' && t.risk === 'safe' && t.id !== 'win.mpo_off' &&
+  const ids = catalog.filter(t => t.kind === 'auto' && t.can_write === true && t.risk === 'safe' && t.id !== 'win.mpo_off' &&
     canSelect(analysis?.snapshot.tweaks?.[t.id]) &&
     (!t.flags.includes('repair') || repairs.has(t.id)) &&
     (!t.flags.includes('game_settings') || options.game_settings) &&
     (!t.flags.includes('visual_change') || options.visual_changes)).map(t => t.id);
+  // Mutually exclusive. Prefer the mode that retains the Balanced plan.
+  return ids.includes('power.mode_best') ? ids.filter(id => id !== 'power.high_performance') : ids;
 }

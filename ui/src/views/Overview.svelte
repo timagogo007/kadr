@@ -82,6 +82,9 @@
             {@const facts = check.outcome.status === 'finding' ? check.outcome.facts.map(c.fact).filter(Boolean) : []}
             <li class="finding">
               <div><h3>{content.title}</h3>{#if facts.length}<p class="datum">{facts.join(' · ')}</p>{/if}<p>{content.detail}</p></div>
+              {#if remedy.kind === 'guide' || remedy.kind === 'none'}
+                {#if content.action}<p>{content.action}</p>{/if}
+              {/if}
               {#if remedy.kind === 'tweak'}<button type="button" onclick={() => openTweak(remedy.id)}>{c.t('showTweak')}<ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} /></button>{/if}
             </li>
           {/each}
