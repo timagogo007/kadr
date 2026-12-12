@@ -3,6 +3,7 @@ mod events;
 mod files;
 mod icmp;
 mod identity;
+mod network;
 pub use identity::InteractiveUser;
 mod power;
 mod private_store;
@@ -75,11 +76,6 @@ impl GpuDriver for WindowsPlatform<'_> {
 }
 impl Devices for WindowsPlatform<'_> {
     fn memory_modules(&mut self) -> Result<Vec<MemoryModule>> {
-        Err(PlatformError::Unavailable)
-    }
-}
-impl NetAdapters for WindowsPlatform<'_> {
-    fn links(&mut self) -> Result<Vec<NetLink>> {
         Err(PlatformError::Unavailable)
     }
 }
