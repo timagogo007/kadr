@@ -5,6 +5,8 @@
   import { copyFor } from './copy';
   import { canSelect, decodeSettings, safeIds, type Analysis, type Batch, type Bootstrap, type Diff, type Screen, type Selection, type Settings, type Step, type Plan, type History as Ledger } from './model';
   import Overview from './views/Overview.svelte';
+  import Ping from './views/Ping.svelte';
+  import type { LocalLink, LocalReport, Reading, RegionalReport } from './ping';
   import Catalog from './views/Catalog.svelte';
   import Review from './views/Review.svelte';
   import History from './views/History.svelte';
@@ -40,7 +42,31 @@
   let ready = $derived(!!boot && !startup);
   let canWrite = $derived(boot?.can_write === true);
   let items = $derived(boot?.catalog.filter(t => t.category === screen) ?? []);
-  let busy = $derived(scanning || pending || executing);
+  let pingRun = $state<'epic' | 'local'>();
+  let pingError = $state(false);
+  let pingRows = $state.raw<Reading[]>([]);
+  let epic = $state.raw<RegionalReport>();
+  let local = $state.raw<LocalReport>();
+  let localLink = $state.raw<LocalLink | null>();
+  let busy = $derived(scanning || pending || executing || !!pingRun);
+
+  async function measure(mode: 'epic' | 'local') {
+    if (!ready || busy) return;
+    pingRun = mode;
+    pingError = false;
+    try {
+      if (mode === 'epic') {
+        epic = undefined;
+        pingRows = [];
+        epic = await bridge.measureEpic(reading => { if (pingRun === 'epic') pingRows = [...pingRows, reading]; });
+      } else {
+        local = undefined;
+        localLink = undefined;
+        local = await bridge.measureLocal(link => { if (pingRun === 'local') localLink = link; });
+      }
+    } catch { pingError = true; }
+    finally { pingRun = undefined; }
+  }
 
   onMount(() => { void start(); });
   $effect(() => {
@@ -199,7 +225,10 @@
         <Overview copy={c} {analysis} {diff} {scanning} {step} {ready} {check} {exportReport} {openTweak} fix={fixSafe}
           canFix={canWrite && safeIds(boot?.catalog ?? [], analysis, options).some(id => analysis?.checks.some(check => check.outcome.status === 'finding' && check.remedy.kind === 'tweak' && check.remedy.id === id))} />
       {:else if screen === 'fps' || screen === 'ping'}
-        <Catalog copy={c} category={screen} {items} {analysis} {canWrite} {selected} {options} {expanded} {busy} {toggle} {setOption} {chooseSafe} {review} {revert}
+        {#if screen === 'ping'}
+          <Ping copy={c} run={pingRun} failed={pingError} disabled={!ready || busy} {measure} {epic} rows={pingRows} {local} {localLink} />
+        {/if}
+        <Catalog copy={c} {items} {analysis} {canWrite} {selected} {options} {expanded} {busy} {toggle} {setOption} {chooseSafe} {review} {revert}
           expand={id => { expanded = expanded === id ? undefined : id; }} />
       {:else if screen === 'benchmark'}
         <section class="panel empty"><h2>{c.t('benchmarkEmpty')}</h2><p>{c.t('benchmarkEmptyBody')}</p></section>

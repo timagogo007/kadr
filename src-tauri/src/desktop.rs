@@ -5,14 +5,15 @@ use kadr_core::{
     diagnostics::{self, Analysis, Step},
     engine::{Engine, EngineError, Execution, Preview, RevertPreview, State},
     journal::{self, Action, Delta, Event, Outcome},
+    ping,
     preferences::{Preferences, Theme},
 };
 use kadr_platform::{
-    AcPowerMode, PowerScheme, Target, Value as NativeValue,
+    AcPowerMode, LocalLink, PlatformError, PowerScheme, Target, Value as NativeValue,
     journal::JournalStore,
-    windows::{PrivateStore, WindowsPlatform},
+    windows::{LocalProbe, PrivateStore, WindowsPlatform},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::{
     Mutex,
@@ -166,6 +167,70 @@ pub(super) async fn analyze_pc(
         let response = json!({ "analysis": analysis, "diff": diff });
         scans.1 = scans.0.replace(analysis);
         Ok(response)
+    })
+    .await
+    .map_err(|_| UNAVAILABLE)?
+}
+
+#[tauri::command]
+pub(super) async fn measure_epic(
+    window: WebviewWindow,
+    on_reading: Channel<Value>,
+) -> Result<ping::RegionalReport, &'static str> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = window.state::<Desktop>();
+        if state.scanning.swap(true, Ordering::AcqRel) {
+            return Err(UNAVAILABLE);
+        }
+        let _guard = ScanGuard(&state.scanning);
+        Ok(ping::test_epic(WindowsPlatform::default, |reading| {
+            let _ = on_reading.send(json!(reading));
+        }))
+    })
+    .await
+    .map_err(|_| UNAVAILABLE)?
+}
+
+#[derive(Serialize)]
+pub(super) struct LocalReport {
+    link: Option<LocalLink>,
+    gateway: ping::Sample,
+    gateway_warning: bool,
+    traffic_warning: bool,
+}
+
+#[tauri::command]
+pub(super) async fn measure_local(
+    window: WebviewWindow,
+    on_link: Channel<Option<LocalLink>>,
+) -> Result<LocalReport, &'static str> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = window.state::<Desktop>();
+        if state.scanning.swap(true, Ordering::AcqRel) {
+            return Err(UNAVAILABLE);
+        }
+        let _guard = ScanGuard(&state.scanning);
+        let probe = LocalProbe::open().ok();
+        let mut link = probe.as_ref().and_then(|p| p.sample_link().ok());
+        let _ = on_link.send(link.clone());
+        let mut gateway = ping::measure(
+            probe
+                .as_ref()
+                .ok_or(PlatformError::Unavailable)
+                .and_then(LocalProbe::open_gateway),
+        );
+        if !probe.as_ref().is_some_and(LocalProbe::is_current) {
+            link = None;
+            gateway = ping::Sample::Unavailable;
+        }
+        Ok(LocalReport {
+            traffic_warning: ping::traffic_warning(
+                link.as_ref().and_then(|item| item.traffic_bytes_per_second),
+            ),
+            gateway_warning: gateway.gateway_warning(),
+            link,
+            gateway,
+        })
     })
     .await
     .map_err(|_| UNAVAILABLE)?

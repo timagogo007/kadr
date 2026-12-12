@@ -82,7 +82,8 @@ jobs:
           $document = Get-Content -Raw -LiteralPath $out | ConvertFrom-Json -AsHashtable
           if ($document.schema -ne 1 -or $document.snapshot.system.status -ne 'known' -or
               $document.snapshot.system.data.windows_build -lt 22000 -or
-              $document.checks.Count -lt 1 -or !$document.Contains('findings')) {
+              $document.checks.Count -lt 1 -or !$document.Contains('findings') -or
+              $document.snapshot.gateway.status -eq 'known') {
             throw 'Invalid Kadr diagnostic report'
           }
           Remove-Item -LiteralPath $out

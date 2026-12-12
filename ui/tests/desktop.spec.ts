@@ -47,10 +47,13 @@ async function fixture(page: Page, settings = defaultSettings) {
       if (applied) Object.assign(report.checks[1].outcome, { status: 'healthy', facts: [] });
       return report;
     };
-    const progress = (channel: { id: number }, message: string) => {
-      callbacks.get(channel.id)?.({ index: 0, message });
-      callbacks.get(channel.id)?.({ index: 1, end: true });
+    const progress = (channel: { id: number }, ...messages: unknown[]) => {
+      messages.forEach((message, index) => callbacks.get(channel.id)?.({ index, message }));
+      callbacks.get(channel.id)?.({ index: messages.length, end: true });
     };
+    const delay = () => new Promise(resolve => setTimeout(resolve, 400));
+    const readings = (average_ms: number, received = 50) => ({ average_ms, min_ms: average_ms - 1, max_ms: average_ms + 2,
+      jitter_ms: 1.5, sent: 50, received, loss_percent: (50 - received) * 2 });
     browser.__TAURI_INTERNALS__ = {
       transformCallback(callback: (data: unknown) => void) { callbacks.set(++sequence, callback); return sequence; },
       unregisterCallback(key: number) { callbacks.delete(key); },
@@ -61,6 +64,25 @@ async function fixture(page: Page, settings = defaultSettings) {
           case 'analyze_pc':
             progress(args.onProgress as { id: number }, 'graphics');
             return { analysis: current() };
+          case 'measure_epic': {
+            const channel = args.onReading as { id: number };
+            const early = { id: 'bahrain', sample: { status: 'no_replies', sent: 50 } };
+            const data = [early, { id: 'germany', sample: { status: 'measured', readings: readings(18) } },
+              { id: 'northern_california', sample: { status: 'measured', readings: readings(129.6) } },
+              { id: 'iowa', sample: { status: 'dns_unavailable' } }];
+            callbacks.get(channel.id)?.({ index: 0, message: early });
+            await delay();
+            data.slice(1).forEach((message, index) => callbacks.get(channel.id)?.({ index: index + 1, message }));
+            callbacks.get(channel.id)?.({ index: data.length, end: true });
+            return { results: data, best: 'germany' };
+          }
+          case 'measure_local': {
+            const link = { medium: 'wifi', receive_mbps: 866, transmit_mbps: 650, wifi_band: 'ghz5', wifi_channel: 44,
+              wifi_signal_percent: 75, traffic_bytes_per_second: 1_250_000 };
+            progress(args.onLink as { id: number }, link);
+            await delay();
+            return { link, gateway: { status: 'measured', readings: readings(7, 48) }, gateway_warning: true, traffic_warning: true };
+          }
           case 'preview_apply':
             if (!(args.ids as string[]).includes(id)) throw new Error('Unexpected selection');
             return plan = { token: 'apply-fixture', action: 'apply', rows: [{ id, changes: [change] }] };
@@ -137,6 +159,27 @@ for (const language of ['en', 'ru'] as const) for (const theme of ['dark', 'ligh
       await page.getByRole('button', { name: t(screen), exact: true }).click();
       await expect(page.getByRole('heading', { name: t(screen), exact: true })).toBeFocused();
       await capture(screen);
+      if (screen === 'ping') {
+        await expect(page.locator('.ping-ladder')).toHaveCount(0);
+        await page.getByRole('button', { name: t('ping.epicAction'), exact: true }).click();
+        await expect(page.getByRole('status')).toHaveText(t('ping.runningEpic', { count: 1 }));
+        await expect(page.getByRole('button', { name: t('ping.localAction'), exact: true })).toBeDisabled();
+        await expect(page.locator('.ping-ladder li').first()).toContainText(t('ping.site.germany'));
+        await expect(page.locator('.ping-ladder li').first()).toContainText(language === 'en' ? '18 ms' : '18 мс');
+        await expect(page.getByText(t('ping.no_replies', { sent: 50 }))).toBeVisible();
+        await expect(page.getByText(t('ping.dns_unavailable'))).toBeVisible();
+        await expect(page.getByText(t('ping.best', { site: t('ping.site.germany') }))).toBeVisible();
+        await capture('ping-epic');
+        await page.getByRole('button', { name: t('ping.localAction'), exact: true }).click();
+        await expect(page.getByText(t('ping.gatewayPending'))).toBeVisible();
+        await expect(page.getByText(t('ping.trafficWarning'))).toBeVisible();
+        await expect(page.getByText(t('ping.gatewayWarning'))).toBeVisible();
+        await expect(page.getByText(t('ping.band.ghz5'), { exact: true })).toBeVisible();
+        await capture('ping-local');
+        await page.setViewportSize({ width: 900, height: 560 });
+        await noClipping(page);
+        await page.setViewportSize({ width: 1240, height: 820 });
+      }
     }
     expect(errors).toEqual([]);
   });

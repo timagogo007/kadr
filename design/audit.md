@@ -49,3 +49,19 @@ Each set includes Overview, FPS, Ping, Benchmark, History, Settings, About and R
 | --- | --- | --- |
 | English | [Overview](screenshots/en-dark-overview.png) · [FPS](screenshots/en-dark-fps.png) · [Review](screenshots/en-dark-review.png) | [Overview](screenshots/en-light-overview.png) · [FPS](screenshots/en-light-fps.png) · [Review](screenshots/en-light-review.png) |
 | Russian | [Overview](screenshots/ru-dark-overview.png) · [FPS](screenshots/ru-dark-fps.png) · [Review](screenshots/ru-dark-review.png) | [Overview](screenshots/ru-light-overview.png) · [FPS](screenshots/ru-light-fps.png) · [Review](screenshots/ru-light-review.png) |
+
+## P6 — filled Ping screen
+
+P5's Ping surface was a placeholder, not a measurement. Keep the same graphite instrument bench and let one result carry the accent, rather than filling separate stat cards with decoration.
+
+1. Spacing: 4 px rhythm, consistent ladder row padding, compact link facts.
+2. Color: graphite surfaces in both themes, blue only for the recommended result; actual symptoms use the existing caution treatment.
+3. Icons: no new glyphs needed; keep Lucide for sidebar navigation.
+4. Copy: separate the action that contacts Epic from the test of the local gateway. Distinguish DNS failure, no replies and unavailable data in both locales; separate ICMP from in-match latency.
+5. Type: existing Plex Sans hierarchy, Plex Mono with localized values and units.
+6. Layout: actions first, local readings in a compact panel, one full-width ladder; information remains readable without its visual scale.
+7. Details: named sections and keyboard actions, live completion count, aligned metric labels, and explicit loss/recommendation states.
+8. Visuals: a single zero-based linear comparison anchored to measured means, no synthetic trace in the shipping UI.
+9. Motion: bars and ordering update on arriving rows; no animated layout, no loops.
+
+Checklist: same theme and spacing lint; same type, controls and focus. Fixture screenshots `*-ping-epic.png` and `*-ping-local.png` exercise real UI states with synthetic IPC in EN/RU and dark/light. The Windows-native WebView is not represented by these fixtures.

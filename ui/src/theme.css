@@ -226,3 +226,19 @@ dialog::backdrop { background: var(--scrim); }
 }
 code { font-family: var(--mono); overflow-wrap: anywhere; }
 .source-list { color: var(--secondary); }
+
+.ping-panel { display: grid; gap: 12px; }
+.ping-panel > p { max-width: 82ch; }
+.ping-panel [role="status"]:has(.sr-only) { position: absolute; }
+.ping-link, .ping-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr)); gap: 8px 16px; }
+.ping-link { border-block: 1px solid var(--line); padding-block: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr)); }
+.ping-link dt, .ping-stats dt { color: var(--muted); font-size: 13px; }
+.ping-link dd, .ping-stats dd, .ping-axis { font: 400 13px / 20px var(--mono); }
+.ping-axis { display: flex; justify-content: space-between; color: var(--muted); }
+.ping-recommendation { border-inline-start: 2px solid var(--accent); padding: 8px 12px; background: var(--control); }
+.ping-ladder { display: grid; list-style: none; padding: 0; }
+.ping-ladder li { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-block: 12px; }
+.ping-ladder .recommended h3 { color: var(--accent); }
+.ping-track { height: 4px; background: var(--control); }
+.ping-track span { display: block; height: 100%; transform-origin: left; background: var(--edge); }
+.recommended .ping-track span { background: var(--accent); }

@@ -32,6 +32,8 @@ fn main() -> std::process::ExitCode {
         .invoke_handler(tauri::generate_handler![
             desktop::bootstrap,
             desktop::analyze_pc,
+            desktop::measure_epic,
+            desktop::measure_local,
             desktop::save_settings,
             desktop::get_history,
             desktop::export_report,

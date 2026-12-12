@@ -2,8 +2,8 @@
   import { ChevronRight } from 'lucide-svelte';
   import type { Copy } from '../copy';
   import { canSelect, type Analysis, type Selection, type Tweak } from '../model';
-  let { copy: c, category, items, analysis, canWrite, selected, options, expanded, busy, toggle, expand, setOption, chooseSafe, review, revert }:
-    { copy: Copy; category: 'fps' | 'ping'; items: Tweak[]; analysis?: Analysis; canWrite: boolean; selected: string[];
+  let { copy: c, items, analysis, canWrite, selected, options, expanded, busy, toggle, expand, setOption, chooseSafe, review, revert }:
+    { copy: Copy; items: Tweak[]; analysis?: Analysis; canWrite: boolean; selected: string[];
       options: Selection; expanded?: string; busy: boolean; toggle: (id: string) => void; expand: (id: string) => void;
       setOption: (key: keyof Selection, value: boolean) => void; chooseSafe: () => void; review: (id?: string) => void;
       revert: (id: string) => void } = $props();
@@ -11,9 +11,6 @@
   const findingIds = $derived(new Set(analysis?.checks.flatMap(check => check.outcome.status === 'finding' && check.remedy.kind === 'tweak' ? [check.remedy.id] : [])));
 </script>
 
-{#if category === 'ping'}
-  <section class="panel empty"><h2>{c.t('pingEmpty')}</h2><p>{c.t('pingEmptyBody')}</p></section>
-{/if}
 {#if items.length}
   <section class="catalog-toolbar" aria-label={c.t('tweak')}>
     <div class="actions">

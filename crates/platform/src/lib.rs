@@ -92,7 +92,6 @@ pub enum BcdTimer {
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 pub enum OptionalFeature {
     VirtualMachinePlatform,
-    HypervisorEnforcedCodeIntegrity,
 }
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum EchoEndpoint {
