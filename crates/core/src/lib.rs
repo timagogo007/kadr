@@ -5,3 +5,5 @@ pub mod catalog;
 pub mod diagnostics;
 pub mod engine;
 pub mod journal;
+
+pub mod preferences;

@@ -84,6 +84,19 @@ pub struct History {
     pub(crate) pending: Option<Intent>,
 }
 
+impl History {
+    /// True for a verified apply that has not been reverted.
+    pub fn active_sequence(&self, sequence: usize) -> bool {
+        self.active
+            .values()
+            .any(|intent| intent.sequence == sequence)
+    }
+
+    pub fn incomplete(&self) -> bool {
+        self.truncated_tail || self.pending.is_some()
+    }
+}
+
 /// Read only the valid prefix if the final JSON document was interrupted. Unknown
 /// versions, invalid interior records and semantically invalid entries fail closed.
 pub fn load(store: &impl JournalStore, catalog: &Catalog) -> Result<History, JournalError> {

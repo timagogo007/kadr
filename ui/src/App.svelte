@@ -3,7 +3,7 @@
   import { Activity, ClipboardList, Gauge, Info, Monitor, Network, Settings2 } from 'lucide-svelte';
   import * as bridge from './bridge';
   import { copyFor } from './copy';
-  import { canSelect, decodeSettings, defaultSettings, safeIds, type Analysis, type Batch, type Bootstrap, type Diff, type Screen, type Selection, type Settings, type Step, type Plan, type History as Ledger } from './model';
+  import { canSelect, decodeSettings, safeIds, type Analysis, type Batch, type Bootstrap, type Diff, type Screen, type Selection, type Settings, type Step, type Plan, type History as Ledger } from './model';
   import Overview from './views/Overview.svelte';
   import Catalog from './views/Catalog.svelte';
   import Review from './views/Review.svelte';
@@ -12,7 +12,7 @@
   const primary = [ ['overview', Monitor], ['fps', Gauge], ['ping', Network], ['benchmark', Activity], ['history', ClipboardList] ] as const;
   const secondary = [ ['settings', Settings2], ['about', Info] ] as const;
   let screen: Screen = $state('overview');
-  let settings = $state<Settings>({ ...defaultSettings });
+  let settings = $state<Settings>(decodeSettings((window as Window & { __KADR_INITIAL__?: unknown }).__KADR_INITIAL__));
   let boot = $state.raw<Bootstrap>();
   let c = $derived(copyFor(settings.language));
   let startup = $state(true);

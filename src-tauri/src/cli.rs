@@ -44,7 +44,9 @@ fn rollback_all() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn analyze(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+pub(super) fn collect(
+    progress: impl FnMut(diagnostics::Step),
+) -> Result<diagnostics::Analysis, Box<dyn std::error::Error>> {
     let mut platform = windows::WindowsPlatform::default();
     let catalog = catalog::production()?;
     let now = now()?;
@@ -56,17 +58,21 @@ fn analyze(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let snapshot = match (store.as_ref(), history) {
         (Some(store), Some(mut history)) => {
             let mut platform = windows::WindowsPlatform::for_locked_user(store)?;
-            diagnostics::collect(&mut platform, &mut history, &catalog, now, |_| {})
+            diagnostics::collect(&mut platform, &mut history, &catalog, now, progress)
         }
         _ => diagnostics::collect(
             &mut platform,
             &mut UnavailableHistory,
             &catalog,
             now,
-            |_| {},
+            progress,
         ),
     };
-    let analysis = diagnostics::analyze(snapshot)?;
+    Ok(diagnostics::analyze(snapshot)?)
+}
+
+fn analyze(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let analysis = collect(|_| {})?;
     let report = serde_json::json!({
         "schema": 1, "snapshot": analysis.snapshot, "checks": analysis.checks,
         "findings": analysis.findings().collect::<Vec<_>>(),

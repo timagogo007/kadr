@@ -10,7 +10,7 @@
     "frontendDist": "../ui/dist"
   },
   "app": {
-    "windows": [{"label": "main", "title": "Kadr", "theme": "Dark"}],
+    "windows": [{"label": "main", "title": "Kadr", "create": false, "theme": "Dark", "width": 1240, "height": 820, "minWidth": 900, "minHeight": 560}],
     "security": {
       "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src ipc: http://ipc.localhost; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'",
       "capabilities": ["main"]

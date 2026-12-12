@@ -141,6 +141,7 @@
   "target.configured_ac_power_mode": "Power mode on AC",
   "target.file_read_only": "Fortnite configuration · read-only",
   "value.balanced": "Balanced",
+  "value.best_efficiency": "Best power efficiency",
   "value.high_performance": "High performance",
   "value.best_performance": "Best performance",
   "value.on": "On",

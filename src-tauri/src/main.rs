@@ -3,6 +3,8 @@
 #[cfg(windows)]
 mod cli;
 #[cfg(windows)]
+mod desktop;
+#[cfg(windows)]
 mod startup;
 
 #[cfg(windows)]
@@ -27,8 +29,14 @@ fn main() -> std::process::ExitCode {
                 let _ = window.set_focus();
             }
         }))
-        .setup(|_| {
-            startup::start();
+        .invoke_handler(tauri::generate_handler![
+            desktop::bootstrap,
+            desktop::analyze_pc,
+            desktop::save_settings,
+            desktop::get_history
+        ])
+        .setup(|app| {
+            desktop::open(app)?;
             Ok(())
         })
         .run(tauri::generate_context!());

@@ -2,6 +2,7 @@ use kadr_platform::{
     AcPowerMode, FileId, MutationPlatform, PlatformError, PowerScheme, RegistryKey, RegistryValue,
     Target, Value,
 };
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
 
@@ -21,19 +22,22 @@ pub fn copy_json(language: crate::diagnostics::Language) -> &'static str {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Kind {
     Auto,
     Guide,
     Detect,
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Risk {
     Safe,
     TestFirst,
     Risky,
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Effect {
     High,
     Medium,

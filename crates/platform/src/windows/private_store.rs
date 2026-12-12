@@ -37,6 +37,8 @@ use windows_sys::Win32::{
 use windows_sys::core::GUID;
 
 const LOCK_NAME: &str = "state.lock";
+const SETTINGS_NAME: &str = "settings.json";
+const MAX_SETTINGS_BYTES: usize = 4096;
 const MAX_RECORD_BYTES: usize = 64 * 1024;
 const MAX_RECORDS: usize = 4096;
 
@@ -143,6 +145,80 @@ impl PrivateStore {
         }
     }
 
+    // The machine-wide preferences file lives beside the pinned writer lock.
+    // No caller-provided path is accepted.
+    fn settings_path(&self) -> Result<PathBuf> {
+        Ok(self
+            .root
+            .parent()
+            .ok_or(PlatformError::Unavailable)?
+            .join(SETTINGS_NAME))
+    }
+
+    fn open_settings(&self) -> Result<Option<File>> {
+        let file = try_existing(&self.settings_path()?, GENERIC_READ, FILE_SHARE_READ, false)?;
+        if let Some(file) = &file {
+            verify_security(file, false)?;
+        }
+        Ok(file)
+    }
+
+    pub fn read_settings(&self) -> Result<Option<Vec<u8>>> {
+        let Some(file) = self.open_settings()? else {
+            return Ok(None);
+        };
+        let mut bytes = Vec::new();
+        file.take((MAX_SETTINGS_BYTES + 1) as u64)
+            .read_to_end(&mut bytes)
+            .map_err(io_error)?;
+        if bytes.len() > MAX_SETTINGS_BYTES {
+            return Err(PlatformError::InvalidValue);
+        }
+        Ok(Some(bytes))
+    }
+
+    pub fn write_settings(&self, bytes: &[u8]) -> Result<()> {
+        if bytes.len() > MAX_SETTINGS_BYTES {
+            return Err(PlatformError::InvalidValue);
+        }
+        // Refuse an unexpected owner, link or reparse point in the private root.
+        let replace = self.open_settings()?.is_some();
+        let target = self.settings_path()?;
+        let mut temp = tempfile::Builder::new()
+            .prefix("settings-")
+            .make_in(
+                target.parent().ok_or(PlatformError::Unavailable)?,
+                create_private_file,
+            )
+            .map_err(io_error)?;
+        verify_security(temp.as_file(), false)?;
+        temp.as_file_mut().write_all(bytes).map_err(io_error)?;
+        temp.as_file_mut().sync_all().map_err(io_error)?;
+        let source = temp.into_temp_path();
+        let flags = MOVEFILE_WRITE_THROUGH
+            | if replace {
+                MOVEFILE_REPLACE_EXISTING
+            } else {
+                0
+            };
+        // SAFETY: validated local paths inside the pinned and locked private root.
+        if unsafe {
+            MoveFileExW(
+                path_wide(&source).as_ptr(),
+                path_wide(&target).as_ptr(),
+                flags,
+            )
+        } == 0
+        {
+            return Err(last_error());
+        }
+        Ok(())
+    }
+
+    pub fn baseline_existing(&self) -> Result<Option<PrivateJournal<'_>>> {
+        self.existing_child("baseline")
+    }
+
     pub fn journal(&self) -> Result<PrivateJournal<'_>> {
         self.child("journal")
     }
@@ -174,7 +250,11 @@ impl PrivateStore {
 
     /// Open an existing journal without initializing any data or recovering it.
     pub fn journal_existing(&self) -> Result<Option<PrivateJournal<'_>>> {
-        let path = self.root.join("journal");
+        self.existing_child("journal")
+    }
+
+    fn existing_child(&self, name: &str) -> Result<Option<PrivateJournal<'_>>> {
+        let path = self.root.join(name);
         let Some(dir) = try_existing(
             &path,
             READ_CONTROL | FILE_READ_ATTRIBUTES,
