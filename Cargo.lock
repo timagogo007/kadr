@@ -1882,9 +1882,7 @@ dependencies = [
 name = "kadr-core"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "kadr-platform",
- "roxmltree",
  "serde",
  "serde_json",
  "tempfile",
@@ -1895,9 +1893,13 @@ dependencies = [
 name = "kadr-platform"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "roxmltree",
  "serde",
  "tempfile",
  "thiserror 2.0.21",
+ "windows-sys 0.61.2",
+ "windows-version",
 ]
 
 [[package]]

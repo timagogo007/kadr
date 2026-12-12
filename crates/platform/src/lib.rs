@@ -1,9 +1,13 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
+pub mod event_xml;
 pub mod fake;
 pub mod journal;
 mod mutation;
 mod observation;
+#[cfg(windows)]
+#[allow(unsafe_code)] // Win32 FFI is confined to the native platform.
+pub mod windows;
 
 pub use mutation::*;
 pub use observation::*;
