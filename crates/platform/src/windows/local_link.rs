@@ -46,7 +46,7 @@ impl Route {
                 incomplete = true;
                 return;
             }
-            if !ip.Connected {
+            if !ip.Connected || ip.DisableDefaultRoutes {
                 return;
             }
             if row.Metric == u32::MAX || ip.Metric == u32::MAX {
@@ -278,6 +278,11 @@ impl Wlan {
 
     fn band(&self, guid: &GUID, conn: &WLAN_CONNECTION_ATTRIBUTES) -> Option<WifiBand> {
         let a = &conn.wlanAssociationAttributes;
+        if a.dot11Ssid.uSSIDLength == 0
+            || a.dot11Ssid.uSSIDLength as usize > a.dot11Ssid.ucSSID.len()
+        {
+            return None;
+        }
         let mut data = Data::<WLAN_BSS_LIST>(null_mut(), self.free);
         // SAFETY: request cached entries matching the associated SSID/security;
         // no scan and no transmission. The list is freed even on early return.
@@ -306,12 +311,20 @@ impl Wlan {
         let entries = unsafe { data.0.cast::<u8>().add(offset).cast::<WLAN_BSS_ENTRY>() };
         let mut frequency = None;
         for i in 0..count {
-            let entry = unsafe { &*entries.add(i) };
-            if entry.dot11Bssid == a.dot11Bssid {
-                if frequency.is_some_and(|f| f != entry.ulChCenterFrequency) {
+            // Read only the BSSID and frequency, not the adjacent fields or IE data.
+            // SAFETY: the two fixed-size fields lie inside the checked array.
+            let (bssid, khz) = unsafe {
+                let entry = entries.add(i);
+                (
+                    (&raw const (*entry).dot11Bssid).read(),
+                    (&raw const (*entry).ulChCenterFrequency).read(),
+                )
+            };
+            if bssid == a.dot11Bssid {
+                if frequency.is_some_and(|f| f != khz) {
                     return None;
                 }
-                frequency = Some(entry.ulChCenterFrequency);
+                frequency = Some(khz);
             }
         }
         match frequency? {

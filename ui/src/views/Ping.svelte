@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Copy } from '../copy';
   import { axis, ladder, type LocalLink, type LocalReport, type Reading, type RegionalReport, type Sample } from '../ping';
-  let { copy: c, run, failed, disabled, measure, epic, rows, local, localLink }: {
-    copy: Copy; run?: 'epic' | 'local'; failed: boolean; disabled: boolean; measure: (mode: 'epic' | 'local') => void;
+  let { copy: c, run, error, disabled, measure, epic, rows, local, localLink }: {
+    copy: Copy; run?: 'epic' | 'local'; error?: 'error' | 'game_running'; disabled: boolean; measure: (mode: 'epic' | 'local') => void;
     epic?: RegionalReport; rows: Reading[]; local?: LocalReport; localLink?: LocalLink | null;
   } = $props();
   const results = $derived(ladder(epic?.results ?? rows));
@@ -44,7 +44,7 @@
   <p class="meta" role="status">
     {#if run === 'epic'}{c.t('ping.runningEpic', { count: results.length })}
     {:else if run === 'local'}{c.t('ping.runningLocal')}
-    {:else if failed}{c.t('ping.error')}
+    {:else if error}{c.t(`ping.${error}`)}
     {:else if epic || local}{c.t('ping.finished')}
     {:else}<span class="sr-only">{c.t('ping.notStarted')}</span>{/if}
   </p>

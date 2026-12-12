@@ -9,7 +9,7 @@ use kadr_core::{
     preferences::{Preferences, Theme},
 };
 use kadr_platform::{
-    AcPowerMode, LocalLink, PlatformError, PowerScheme, Target, Value as NativeValue,
+    AcPowerMode, LocalLink, PlatformError, PowerScheme, Processes, Target, Value as NativeValue,
     journal::JournalStore,
     windows::{LocalProbe, PrivateStore, WindowsPlatform},
 };
@@ -172,6 +172,14 @@ pub(super) async fn analyze_pc(
     .map_err(|_| UNAVAILABLE)?
 }
 
+fn can_measure() -> Result<(), &'static str> {
+    match WindowsPlatform::default().fortnite_running() {
+        Ok(false) => Ok(()),
+        Ok(true) => Err("game_running"),
+        Err(_) => Err(UNAVAILABLE),
+    }
+}
+
 #[tauri::command]
 pub(super) async fn measure_epic(
     window: WebviewWindow,
@@ -183,6 +191,7 @@ pub(super) async fn measure_epic(
             return Err(UNAVAILABLE);
         }
         let _guard = ScanGuard(&state.scanning);
+        can_measure()?;
         Ok(ping::test_epic(WindowsPlatform::default, |reading| {
             let _ = on_reading.send(json!(reading));
         }))
@@ -210,6 +219,7 @@ pub(super) async fn measure_local(
             return Err(UNAVAILABLE);
         }
         let _guard = ScanGuard(&state.scanning);
+        can_measure()?;
         let probe = LocalProbe::open().ok();
         let mut link = probe.as_ref().and_then(|p| p.sample_link().ok());
         let _ = on_link.send(link.clone());

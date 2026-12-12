@@ -169,12 +169,14 @@ for (const language of ['en', 'ru'] as const) for (const theme of ['dark', 'ligh
         await expect(page.getByText(t('ping.no_replies', { sent: 50 }))).toBeVisible();
         await expect(page.getByText(t('ping.dns_unavailable'))).toBeVisible();
         await expect(page.getByText(t('ping.best', { site: t('ping.site.germany') }))).toBeVisible();
+        await page.locator('[aria-labelledby=ping-epic-title]').evaluate(el => el.scrollIntoView());
         await capture('ping-epic');
         await page.getByRole('button', { name: t('ping.localAction'), exact: true }).click();
         await expect(page.getByText(t('ping.gatewayPending'))).toBeVisible();
         await expect(page.getByText(t('ping.trafficWarning'))).toBeVisible();
         await expect(page.getByText(t('ping.gatewayWarning'))).toBeVisible();
         await expect(page.getByText(t('ping.band.ghz5'), { exact: true })).toBeVisible();
+        await page.locator('[aria-labelledby=ping-local-title]').evaluate(el => el.scrollIntoView());
         await capture('ping-local');
         await page.setViewportSize({ width: 900, height: 560 });
         await noClipping(page);

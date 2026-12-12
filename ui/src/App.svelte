@@ -43,7 +43,7 @@
   let canWrite = $derived(boot?.can_write === true);
   let items = $derived(boot?.catalog.filter(t => t.category === screen) ?? []);
   let pingRun = $state<'epic' | 'local'>();
-  let pingError = $state(false);
+  let pingError = $state<'error' | 'game_running'>();
   let pingRows = $state.raw<Reading[]>([]);
   let epic = $state.raw<RegionalReport>();
   let local = $state.raw<LocalReport>();
@@ -53,7 +53,7 @@
   async function measure(mode: 'epic' | 'local') {
     if (!ready || busy) return;
     pingRun = mode;
-    pingError = false;
+    pingError = undefined;
     try {
       if (mode === 'epic') {
         epic = undefined;
@@ -64,7 +64,7 @@
         localLink = undefined;
         local = await bridge.measureLocal(link => { if (pingRun === 'local') localLink = link; });
       }
-    } catch { pingError = true; }
+    } catch (reason) { pingError = reason === 'game_running' ? 'game_running' : 'error'; }
     finally { pingRun = undefined; }
   }
 
@@ -226,7 +226,7 @@
           canFix={canWrite && safeIds(boot?.catalog ?? [], analysis, options).some(id => analysis?.checks.some(check => check.outcome.status === 'finding' && check.remedy.kind === 'tweak' && check.remedy.id === id))} />
       {:else if screen === 'fps' || screen === 'ping'}
         {#if screen === 'ping'}
-          <Ping copy={c} run={pingRun} failed={pingError} disabled={!ready || busy} {measure} {epic} rows={pingRows} {local} {localLink} />
+          <Ping copy={c} run={pingRun} error={pingError} disabled={!ready || busy} {measure} {epic} rows={pingRows} {local} {localLink} />
         {/if}
         <Catalog copy={c} {items} {analysis} {canWrite} {selected} {options} {expanded} {busy} {toggle} {setOption} {chooseSafe} {review} {revert}
           expand={id => { expanded = expanded === id ? undefined : id; }} />
