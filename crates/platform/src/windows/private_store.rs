@@ -1,6 +1,6 @@
 //! Private ProgramData state. Use an atomic creation-time security descriptor,
 //! never change permissions on an existing path, and verify that path by handle.
-use super::{LocalAlloc, error, last_error, status, wide};
+use super::{InteractiveUser, LocalAlloc, error, last_error, status, wide};
 use crate::{PlatformError, Result, journal::JournalStore};
 use std::{
     ffi::{OsString, c_void},
@@ -41,6 +41,7 @@ const MAX_RECORDS: usize = 4096;
 
 pub struct PrivateStore {
     root: PathBuf,
+    user: InteractiveUser,
     // Holding directory handles without FILE_SHARE_DELETE prevents replacement
     // through rename/delete while locks and journals are in use.
     _pinned: Vec<File>,
@@ -49,14 +50,19 @@ pub struct PrivateStore {
 
 impl PrivateStore {
     pub fn open_existing() -> Result<Option<Self>> {
-        Self::open_at(&program_data()?, false)
+        Self::open_at(&program_data()?, InteractiveUser::current()?, false)
     }
 
     pub fn open_or_create() -> Result<Self> {
-        Self::open_at(&program_data()?, true)?.ok_or(PlatformError::Unavailable)
+        Self::open_at(&program_data()?, InteractiveUser::current()?, true)?
+            .ok_or(PlatformError::Unavailable)
     }
 
-    fn open_at(base: &Path, create: bool) -> Result<Option<Self>> {
+    pub(super) fn user(&self) -> &InteractiveUser {
+        &self.user
+    }
+
+    fn open_at(base: &Path, user: InteractiveUser, create: bool) -> Result<Option<Self>> {
         let mut pinned = pin_ancestors(base)?;
         require_acl_volume(pinned.last().ok_or(PlatformError::Unavailable)?)?;
         let root = base.join("Kadr");
@@ -100,11 +106,29 @@ impl PrivateStore {
         };
         verify_security(&lock, false)?;
         match lock.try_lock() {
-            Ok(()) => Ok(Some(Self {
-                root,
-                _pinned: pinned,
-                _lock: lock,
-            })),
+            Ok(()) => {
+                let root = root.join(user.storage_key());
+                if create {
+                    create_private_directory(&root)?;
+                }
+                let Some(dir) = try_existing(
+                    &root,
+                    READ_CONTROL | FILE_READ_ATTRIBUTES,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    true,
+                )?
+                else {
+                    return Ok(None);
+                };
+                verify_security(&dir, true)?;
+                pinned.push(dir);
+                Ok(Some(Self {
+                    root,
+                    user,
+                    _pinned: pinned,
+                    _lock: lock,
+                }))
+            }
             Err(TryLockError::WouldBlock) => Err(PlatformError::SequenceConflict),
             Err(TryLockError::Error(e)) => Err(io_error(e)),
         }
@@ -528,7 +552,7 @@ mod tests {
         let precreated = dir.path().join("Kadr");
         fs::create_dir(&precreated).expect("unprotected directory");
         assert!(matches!(
-            PrivateStore::open_at(dir.path(), true),
+            PrivateStore::open_at(dir.path(), InteractiveUser::test_only(), true),
             Err(PlatformError::AccessDenied)
         ));
         assert!(!precreated.join(LOCK_NAME).exists());
@@ -538,15 +562,15 @@ mod tests {
     fn private_temp_store_serializes_publish_and_reopen() {
         let dir = tempfile::tempdir().expect("test directory");
         assert!(
-            PrivateStore::open_at(dir.path(), false)
+            PrivateStore::open_at(dir.path(), InteractiveUser::test_only(), false)
                 .expect("look for absent store")
                 .is_none()
         );
-        let first = PrivateStore::open_at(dir.path(), true)
+        let first = PrivateStore::open_at(dir.path(), InteractiveUser::test_only(), true)
             .expect("create private store")
             .expect("store");
         assert!(matches!(
-            PrivateStore::open_at(dir.path(), false),
+            PrivateStore::open_at(dir.path(), InteractiveUser::test_only(), false),
             Err(PlatformError::SequenceConflict)
         ));
         assert!(first.journal_existing().expect("inspect journal").is_none());
@@ -558,7 +582,7 @@ mod tests {
         );
         drop(journal);
         drop(first);
-        let reopened = PrivateStore::open_at(dir.path(), false)
+        let reopened = PrivateStore::open_at(dir.path(), InteractiveUser::test_only(), false)
             .expect("reopen")
             .expect("store");
         assert_eq!(

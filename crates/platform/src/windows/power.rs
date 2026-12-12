@@ -10,7 +10,10 @@ use windows_sys::Win32::{
     Foundation::{ERROR_NO_MORE_ITEMS, FreeLibrary},
     System::{
         LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW},
-        Power::{ACCESS_SCHEME, PowerEnumerate, PowerGetActiveScheme, PowerReadACValueIndex},
+        Power::{
+            ACCESS_ACTIVE_SCHEME, ACCESS_SCHEME, PowerEnumerate, PowerGetActiveScheme,
+            PowerReadACValueIndex, PowerSetActiveScheme, PowerSettingAccessCheck,
+        },
     },
 };
 use windows_sys::core::GUID;
@@ -33,7 +36,7 @@ const SAVER: PowerScheme = PowerScheme(0xa184130835414fabbc81f71556f20b4au128.to
 const CPU_SUBGROUP: GUID = GUID::from_u128(0x5453325182be482496c147b60b740d00);
 const MAX_CPU: GUID = GUID::from_u128(0xbc5038f723e0496096da33abaf5935ec);
 
-impl Power for WindowsPlatform {
+impl Power for WindowsPlatform<'_> {
     fn active_scheme(&mut self) -> Result<PowerScheme> {
         let mut result = LocalAlloc::<GUID>(null_mut());
         // SAFETY: reserved input is null. On success the API allocates one GUID.
@@ -45,8 +48,21 @@ impl Power for WindowsPlatform {
         Ok(from_guid(unsafe { *result.0 }))
     }
 
-    fn activate_scheme(&mut self, _: PowerScheme) -> Result<()> {
-        Err(PlatformError::Unavailable)
+    fn activate_scheme(&mut self, scheme: PowerScheme) -> Result<()> {
+        self.require_user()?;
+        if !self.scheme_installed(scheme)? {
+            return Err(PlatformError::Unavailable);
+        }
+        let guid = to_guid(scheme);
+        let current = to_guid(self.active_scheme()?);
+        // SAFETY: documented policy check selectors and valid scheme GUIDs.
+        status(unsafe { PowerSettingAccessCheck(ACCESS_ACTIVE_SCHEME, null()) })?;
+        status(unsafe { PowerSettingAccessCheck(ACCESS_SCHEME, &guid) })?;
+        status(unsafe { PowerSettingAccessCheck(ACCESS_SCHEME, &current) })?;
+        self.require_user()?;
+        // SAFETY: documented setter; reserved argument must be null. The
+        // transaction engine has durably backed up the change before the call.
+        status(unsafe { PowerSetActiveScheme(null_mut(), &guid) })
     }
 
     fn scheme_installed(&mut self, scheme: PowerScheme) -> Result<bool> {

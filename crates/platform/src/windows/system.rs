@@ -107,7 +107,7 @@ fn physical_cores() -> Option<u16> {
     (count > 0).then_some(count)
 }
 
-impl SystemInfo for WindowsPlatform {
+impl SystemInfo for WindowsPlatform<'_> {
     fn system(&mut self) -> Result<SystemSnapshot> {
         let mut installed_kib = 0;
         // SAFETY: writable u64 receiving the SMBIOS physical memory total.
@@ -182,7 +182,7 @@ fn visit_process_names(mut visit: impl FnMut(&[u16]) -> bool) -> Result<()> {
     }
 }
 
-impl Processes for WindowsPlatform {
+impl Processes for WindowsPlatform<'_> {
     fn fortnite_running(&mut self) -> Result<bool> {
         let mut found = false;
         visit_process_names(|name| {
@@ -213,7 +213,7 @@ fn times() -> Result<(u64, u64)> {
     ))
 }
 
-impl PerfCounters for WindowsPlatform {
+impl PerfCounters for WindowsPlatform<'_> {
     fn idle_sample(&mut self, seconds: u8) -> Result<Utilization> {
         if !(1..=5).contains(&seconds) {
             return Err(PlatformError::InvalidValue);
@@ -256,7 +256,7 @@ impl PerfCounters for WindowsPlatform {
     }
 }
 
-impl Storage for WindowsPlatform {
+impl Storage for WindowsPlatform<'_> {
     fn volumes(&mut self) -> Result<Vec<Volume>> {
         let mut directory = [0u16; 260];
         // SAFETY: fixed output array and capacity in WCHARs.
@@ -315,7 +315,7 @@ fn rate(mode: &DEVMODEW) -> Option<u32> {
         .flatten()
 }
 
-impl Display for WindowsPlatform {
+impl Display for WindowsPlatform<'_> {
     fn refresh_rates(&mut self) -> Result<Vec<DisplayRefresh>> {
         let mut result = Vec::new();
         for index in 0..128 {

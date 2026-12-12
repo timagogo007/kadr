@@ -1,6 +1,8 @@
 //! Windows native backend. Keep handles, untrusted OS data and unsafe FFI here.
 mod events;
 mod icmp;
+mod identity;
+pub use identity::InteractiveUser;
 mod power;
 mod private_store;
 pub use private_store::PrivateStore;
@@ -14,7 +16,24 @@ use windows_sys::Win32::Foundation::{
 };
 
 #[derive(Default)]
-pub struct WindowsPlatform;
+pub struct WindowsPlatform<'store> {
+    user: Option<&'store InteractiveUser>,
+}
+
+impl<'store> WindowsPlatform<'store> {
+    pub fn for_locked_user(store: &'store PrivateStore) -> Result<Self> {
+        let user = store.user();
+        user.verify()?;
+        Ok(Self { user: Some(user) })
+    }
+
+    fn require_user(&self) -> Result<()> {
+        if !supports_desktop() {
+            return Err(PlatformError::Unavailable);
+        }
+        self.user.ok_or(PlatformError::AccessDenied)?.verify()
+    }
+}
 
 fn error(code: u32) -> PlatformError {
     match code {
@@ -47,7 +66,7 @@ impl<T> Drop for LocalAlloc<T> {
     }
 }
 
-impl Registry for WindowsPlatform {
+impl Registry for WindowsPlatform<'_> {
     fn registry_value(&mut self, _: &RegistryKey) -> Result<Option<RegistryValue>> {
         Err(PlatformError::Unavailable)
     }
@@ -55,7 +74,7 @@ impl Registry for WindowsPlatform {
         Err(PlatformError::Unavailable)
     }
 }
-impl Files for WindowsPlatform {
+impl Files for WindowsPlatform<'_> {
     fn file(&mut self, _: FileId) -> Result<Option<FileValue>> {
         Err(PlatformError::Unavailable)
     }
@@ -66,33 +85,33 @@ impl Files for WindowsPlatform {
         Err(PlatformError::Unavailable)
     }
 }
-impl GpuDriver for WindowsPlatform {
+impl GpuDriver for WindowsPlatform<'_> {
     fn adapters(&mut self) -> Result<Vec<GpuAdapter>> {
         Err(PlatformError::Unavailable)
     }
 }
-impl Devices for WindowsPlatform {
+impl Devices for WindowsPlatform<'_> {
     fn memory_modules(&mut self) -> Result<Vec<MemoryModule>> {
         Err(PlatformError::Unavailable)
     }
 }
-impl NetAdapters for WindowsPlatform {
+impl NetAdapters for WindowsPlatform<'_> {
     fn links(&mut self) -> Result<Vec<NetLink>> {
         Err(PlatformError::Unavailable)
     }
 }
-impl Bcd for WindowsPlatform {
+impl Bcd for WindowsPlatform<'_> {
     fn timer_override(&mut self, _: BcdTimer) -> Result<Option<bool>> {
         Err(PlatformError::Unavailable)
     }
 }
-impl OptionalFeatures for WindowsPlatform {
+impl OptionalFeatures for WindowsPlatform<'_> {
     fn enabled(&mut self, _: OptionalFeature) -> Result<bool> {
         Err(PlatformError::Unavailable)
     }
 }
 
-impl DiagnosticSettings for WindowsPlatform {
+impl DiagnosticSettings for WindowsPlatform<'_> {
     fn windows_settings(&mut self) -> Result<WindowsSettings> {
         let saver = match system::power_status()?.SystemStatusFlag {
             0 => Some(false),

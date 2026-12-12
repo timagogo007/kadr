@@ -105,7 +105,7 @@ fn recent_query(days: u8, matches: &str, events: &mut Vec<SystemEvent>) -> Resul
     Err(PlatformError::Unavailable)
 }
 
-impl EventLog for WindowsPlatform {
+impl EventLog for WindowsPlatform<'_> {
     fn recent(&mut self, days: u8) -> Result<Vec<SystemEvent>> {
         if !(1..=30).contains(&days) {
             return Err(PlatformError::InvalidValue);

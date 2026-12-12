@@ -20,7 +20,7 @@ impl Drop for IcmpHandle {
     }
 }
 
-impl Icmp for WindowsPlatform {
+impl Icmp for WindowsPlatform<'_> {
     fn echo(&mut self, endpoint: EchoEndpoint) -> Result<Option<u32>> {
         if endpoint != EchoEndpoint::Loopback {
             return Err(PlatformError::Unavailable);

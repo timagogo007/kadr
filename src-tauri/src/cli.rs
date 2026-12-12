@@ -1,6 +1,6 @@
 //! Explicit process-entry CLI. Never dispatch these arguments from IPC or from
 //! the single-instance callback. Analysis never creates Kadr's private store.
-use kadr_core::{catalog, diagnostics};
+use kadr_core::{catalog, diagnostics, engine::Engine};
 use kadr_platform::{PlatformError, journal::JournalStore, windows};
 use std::{
     ffi::OsString,
@@ -21,10 +21,33 @@ impl JournalStore for UnavailableHistory {
     }
 }
 
-fn analyze(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let mut platform = windows::WindowsPlatform;
+fn now() -> Result<u64, Box<dyn std::error::Error>> {
+    Ok(u64::try_from(
+        SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis(),
+    )?)
+}
+
+fn rollback_all() -> Result<(), Box<dyn std::error::Error>> {
+    let Some(store) = windows::PrivateStore::open_existing()? else {
+        return Ok(());
+    };
+    let Some(mut journal) = store.journal_existing()? else {
+        return Ok(());
+    };
+    let mut platform = windows::WindowsPlatform::for_locked_user(&store)?;
     let catalog = catalog::production()?;
-    let now = u64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())?;
+    let now = now()?;
+    let mut engine = Engine::new(&mut platform, &mut journal, &catalog);
+    engine.recover_pending(now)?;
+    let previews = engine.preview_rollback_all()?;
+    engine.rollback_all(&previews, now)?;
+    Ok(())
+}
+
+fn analyze(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let mut platform = windows::WindowsPlatform::default();
+    let catalog = catalog::production()?;
+    let now = now()?;
     let snapshot = diagnostics::collect(
         &mut platform,
         &mut UnavailableHistory,
@@ -48,6 +71,15 @@ fn analyze(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
 
 pub(super) fn run(args: &[OsString]) -> ExitCode {
     match args {
+        [command] if command == "--rollback-all" => {
+            if !windows::supports_desktop() {
+                return ExitCode::from(3);
+            }
+            match rollback_all() {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(_) => ExitCode::FAILURE,
+            }
+        }
         [command, flag, out] if command == "--analyze" && flag == "--json" && !out.is_empty() => {
             // Allow read-only automated analysis on a current x64 Server runner;
             // GUI and mutations require a supported Windows 11 client.

@@ -7,7 +7,7 @@ use kadr_platform::{
 
 #[test]
 fn windows_system_and_power_are_readable() {
-    let mut platform = WindowsPlatform;
+    let mut platform = WindowsPlatform::default();
     let system = platform.system().expect("system snapshot");
     assert!(system.windows_build.is_some_and(|build| build >= 22000));
     assert!(system.physical_cores.is_some_and(|cores| cores > 0));
@@ -29,7 +29,7 @@ fn windows_system_and_power_are_readable() {
 
 #[test]
 fn windows_event_query_and_idle_sample_do_not_modify_system() {
-    let mut platform = WindowsPlatform;
+    let mut platform = WindowsPlatform::default();
     assert!(!platform.fortnite_running().expect("process list"));
     let sample = platform.idle_sample(1).expect("idle sample");
     assert!(sample.memory_percent.is_some_and(|percent| percent <= 100));
@@ -48,7 +48,7 @@ fn windows_event_query_and_idle_sample_do_not_modify_system() {
 
 #[test]
 fn windows_ipv4_icmp_loopback() {
-    let mut platform = WindowsPlatform;
+    let mut platform = WindowsPlatform::default();
     assert!(
         platform
             .echo(EchoEndpoint::Loopback)
