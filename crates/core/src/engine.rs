@@ -172,6 +172,38 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
         Ok(Execution::Reverted)
     }
 
+    /// Read the active private-journal entries in reverse order of application.
+    /// A clean preview never grants blanket consent to overwrite external drift.
+    pub fn preview_rollback_all(&mut self) -> Result<Vec<RevertPreview>, EngineError> {
+        let history = self.ready()?;
+        let mut active: Vec<_> = history.active.values().collect();
+        active.sort_unstable_by_key(|intent| std::cmp::Reverse(intent.sequence));
+        active
+            .into_iter()
+            .map(|intent| self.inspect_revert(&intent.tweak, &history))
+            .collect()
+    }
+
+    /// Abort before the first write if any preview is stale or has drift. Each
+    /// subsequent revert remains a separate transaction. If one fails, the
+    /// caller can reload history to see completed and remaining entries.
+    pub fn rollback_all(
+        &mut self,
+        expected: &[RevertPreview],
+        unix_ms: u64,
+    ) -> Result<usize, EngineError> {
+        if self.preview_rollback_all()? != expected {
+            return Err(EngineError::StalePreview);
+        }
+        if expected.iter().any(|preview| preview.drifted) {
+            return Err(EngineError::Drift);
+        }
+        for preview in expected {
+            self.revert(preview, false, unix_ms)?;
+        }
+        Ok(expected.len())
+    }
+
     /// Abort an interrupted transaction. Only values matching its saved before
     /// or after state can be recovered automatically. Never overwrite unknown drift.
     pub fn recover_pending(&mut self, unix_ms: u64) -> Result<Execution, EngineError> {

@@ -83,6 +83,9 @@ const EPIC_PING: &str =
     "https://www.epicgames.com/help/en-US/c-202300000001636/c-202300000001690/a202300000010042";
 const INTEL_WIRED: &str =
     "https://www.intel.com/content/www/us/en/gaming/resources/wired-vs-wifi-gaming.html";
+const INTEL_THROTTLING: &str =
+    "https://www.intel.com/content/www/us/en/support/articles/000088048/processors.html";
+const EPIC_MOUSE: &str = "https://www.epicgames.com/help/en-US/c-Category_Fortnite/c-Fortnite_TechnicalSupport/how-do-i-fix-frame-rate-fps-drops-when-moving-my-mouse-in-fortnite-a000089039";
 
 macro_rules! row {
     ($id:literal, $category:literal, $group:literal, $kind:ident, $risk:ident, $effect:ident,
@@ -531,6 +534,28 @@ pub(super) fn entries() -> Vec<Tweak> {
             DependsOnPc,
             [Laptop],
             [WIN_MODE],
+            []
+        ),
+        row!(
+            "hardware.cpu_slowdown",
+            "fps",
+            "hardware",
+            Guide,
+            TestFirst,
+            DependsOnPc,
+            [],
+            [INTEL_THROTTLING],
+            []
+        ),
+        row!(
+            "hardware.mouse_polling",
+            "fps",
+            "hardware",
+            Guide,
+            TestFirst,
+            DependsOnPc,
+            [],
+            [EPIC_MOUSE],
             []
         ),
         // Optimizer residue.
