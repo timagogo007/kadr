@@ -240,11 +240,19 @@ impl DiagnosticSettings for FakePlatform {
     }
 }
 impl Icmp for FakePlatform {
-    fn echo(&mut self, endpoint: EchoEndpoint) -> Result<Option<u32>> {
-        self.replies
+    fn open_echo(&mut self, endpoint: EchoEndpoint) -> Result<Box<dyn EchoSeries>> {
+        let reply = self
+            .replies
             .get(&endpoint)
             .copied()
-            .ok_or(PlatformError::Unavailable)
+            .ok_or(PlatformError::Unavailable)?;
+        Ok(Box::new(FixedEcho(reply)))
+    }
+}
+struct FixedEcho(Option<u32>);
+impl EchoSeries for FixedEcho {
+    fn probe(&mut self) -> Result<Option<u32>> {
+        Ok(self.0)
     }
 }
 

@@ -19,8 +19,8 @@ pub(super) const STARTUP_COUNT: u32 = 10; // Editorial threshold for a review.
 pub(super) const ETHERNET_SLOW_MBPS: u64 = 100;
 pub(super) const ETHERNET_GIGABIT_MBPS: u64 = 1000;
 pub(super) const WIFI_SIGNAL_PERCENT: u8 = 50; // Signal quality is not an RF diagnosis.
-pub(super) const GATEWAY_JITTER_MS: u32 = 5; // Pilot local-link heuristic, not an SLA.
-pub(super) const BACKGROUND_BYTES_PER_SECOND: u64 = 1_000_000; // ~8 Mbps, pilot threshold.
+pub(crate) const GATEWAY_JITTER_MS: u32 = 5; // Pilot local-link heuristic, not an SLA.
+pub(crate) const BACKGROUND_BYTES_PER_SECOND: u64 = 1_000_000; // ~8 Mbps, pilot threshold.
 pub(super) const VRAM_BYTES_WARN: u64 = 4 * GIB; // Review DX12 quality only; not a requirement.
 // Accept fractional rates and the common VRR cap ~3 FPS below refresh (§5.9).
 pub(super) const FPS_CAP_TOLERANCE_MILLI: u32 = 3_100;

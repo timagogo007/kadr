@@ -21,10 +21,10 @@ impl<T> Drop for Table<T> {
     }
 }
 
-fn defaults() -> Result<BTreeSet<u32>> {
+pub(super) fn default_rows(family: u16, mut visit: impl FnMut(&MIB_IPFORWARD_ROW2)) -> Result<()> {
     let mut table = Table::<MIB_IPFORWARD_TABLE2>(null_mut());
-    // SAFETY: writable buffer pointer; AF_UNSPEC requests both IP families.
-    status(unsafe { GetIpForwardTable2(AF_UNSPEC, &mut table.0) })?;
+    // SAFETY: writable buffer pointer; family is an IP Helper address family.
+    status(unsafe { GetIpForwardTable2(family, &mut table.0) })?;
     if table.0.is_null() {
         return Err(PlatformError::InvalidValue);
     }
@@ -40,14 +40,31 @@ fn defaults() -> Result<BTreeSet<u32>> {
             .add(offset_of!(MIB_IPFORWARD_TABLE2, Table))
             .cast::<MIB_IPFORWARD_ROW2>()
     };
-    let mut defaults = BTreeSet::new();
     for i in 0..count {
         let row = unsafe { &*rows.add(i) };
         if !row.Loopback && row.ValidLifetime != 0 && row.DestinationPrefix.PrefixLength == 0 {
-            defaults.insert(row.InterfaceIndex);
+            visit(row);
         }
     }
-    Ok(defaults)
+    Ok(())
+}
+
+fn defaults() -> Result<BTreeSet<u32>> {
+    let mut interfaces = BTreeSet::new();
+    default_rows(AF_UNSPEC, |row| {
+        interfaces.insert(row.InterfaceIndex);
+    })?;
+    Ok(interfaces)
+}
+
+pub(super) fn link_medium(row: &MIB_IF_ROW2) -> LinkMedium {
+    // HardwareInterface is the first flag bit; virtual links can have synthetic rates.
+    let hardware = row.InterfaceAndOperStatusFlags._bitfield & 1 != 0;
+    match (hardware, row.Type) {
+        (true, IF_TYPE_ETHERNET_CSMACD) => LinkMedium::Ethernet,
+        (true, IF_TYPE_IEEE80211) => LinkMedium::Wifi,
+        _ => LinkMedium::Other,
+    }
 }
 
 impl NetAdapters for WindowsPlatform<'_> {
@@ -79,14 +96,7 @@ impl NetAdapters for WindowsPlatform<'_> {
             {
                 continue;
             }
-            // HardwareInterface is the first flag bit. Do not attribute a
-            // virtual NIC's synthetic link rate to an Ethernet cable.
-            let hardware = row.InterfaceAndOperStatusFlags._bitfield & 1 != 0;
-            let medium = match (hardware, row.Type) {
-                (true, IF_TYPE_ETHERNET_CSMACD) => LinkMedium::Ethernet,
-                (true, IF_TYPE_IEEE80211) => LinkMedium::Wifi,
-                _ => LinkMedium::Other,
-            };
+            let medium = link_medium(row);
             let rates = (row.TransmitLinkSpeed, row.ReceiveLinkSpeed);
             let negotiated_mbps = (medium != LinkMedium::Other
                 && rates.0 == rates.1

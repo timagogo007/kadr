@@ -21,6 +21,8 @@ pub type Result<T> = std::result::Result<T, PlatformError>;
 pub enum PlatformError {
     #[error("operation unavailable")]
     Unavailable,
+    #[error("no usable DNS address")]
+    NameResolution,
     #[error("access denied")]
     AccessDenied,
     #[error("Fortnite is running")]
@@ -72,7 +74,13 @@ pub trait SystemInfo {
     fn system(&mut self) -> Result<SystemSnapshot>;
 }
 pub trait Icmp {
-    fn echo(&mut self, endpoint: EchoEndpoint) -> Result<Option<u32>>;
+    fn open_echo(&mut self, endpoint: EchoEndpoint) -> Result<Box<dyn EchoSeries>>;
+}
+
+/// Target is bound once for a whole series. None is a round with no echo reply;
+/// errors make the series unavailable rather than inflating its packet loss.
+pub trait EchoSeries {
+    fn probe(&mut self) -> Result<Option<u32>>;
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -84,23 +92,84 @@ pub enum BcdTimer {
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 pub enum OptionalFeature {
     VirtualMachinePlatform,
+    HypervisorEnforcedCodeIntegrity,
 }
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum EchoEndpoint {
     Loopback,
-    DefaultGateway,
-    Epic(EpicRegion),
+    Epic(EpicSubregion),
 }
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
-pub enum EpicRegion {
-    NaEast,
-    NaCentral,
-    NaWest,
-    Europe,
-    Oceania,
-    Brazil,
-    Asia,
-    MiddleEast,
+
+// Epic replaced the old matchmaking-region endpoints with per-datacenter probes.
+// https://www.epicgames.com/help/en-US/c-202300000001636/c-202300000001690/a202300000010042
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EpicSubregion {
+    Oregon,
+    NorthernCalifornia,
+    Iowa,
+    Texas,
+    Mexico,
+    Ohio,
+    Virginia,
+    UnitedKingdom,
+    France,
+    Germany,
+    SaoPaulo,
+    Tokyo,
+    Sydney,
+    Bahrain,
+    Mumbai,
+    Israel,
+}
+impl EpicSubregion {
+    pub const ALL: [Self; 16] = {
+        use EpicSubregion::*;
+        [
+            Oregon,
+            NorthernCalifornia,
+            Iowa,
+            Texas,
+            Mexico,
+            Ohio,
+            Virginia,
+            UnitedKingdom,
+            France,
+            Germany,
+            SaoPaulo,
+            Tokyo,
+            Sydney,
+            Bahrain,
+            Mumbai,
+            Israel,
+        ]
+    };
+
+    pub const fn hostname(self) -> &'static str {
+        macro_rules! epic {
+            ($code:literal) => {
+                concat!("ping-", $code, ".ds.on.epicgames.com")
+            };
+        }
+        match self {
+            Self::Oregon => epic!("or"),
+            Self::NorthernCalifornia => epic!("ncal"),
+            Self::Iowa => epic!("ia"),
+            Self::Texas => epic!("tx"),
+            Self::Mexico => epic!("mx"),
+            Self::Ohio => epic!("oh"),
+            Self::Virginia => epic!("va"),
+            Self::UnitedKingdom => epic!("gb"),
+            Self::France => epic!("fr"),
+            Self::Germany => epic!("de"),
+            Self::SaoPaulo => epic!("sao"),
+            Self::Tokyo => epic!("tok"),
+            Self::Sydney => epic!("syd"),
+            Self::Bahrain => epic!("bah"),
+            Self::Mumbai => epic!("mum"),
+            Self::Israel => epic!("il"),
+        }
+    }
 }
 
 /// Independent read-only sections. Each collector must return an error or a

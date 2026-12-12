@@ -4,7 +4,7 @@ mod copy;
 pub mod events;
 mod rules;
 mod snapshot;
-mod thresholds;
+pub(crate) mod thresholds;
 
 pub use copy::{Language, RuleCopies, RuleCopy, rule_copy};
 pub use rules::{RULES, Rule};

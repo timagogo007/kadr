@@ -51,7 +51,9 @@ fn windows_ipv4_icmp_loopback() {
     let mut platform = WindowsPlatform::default();
     assert!(
         platform
-            .echo(EchoEndpoint::Loopback)
+            .open_echo(EchoEndpoint::Loopback)
+            .expect("open ICMP series")
+            .probe()
             .expect("ICMP request")
             .is_some()
     );

@@ -41,6 +41,11 @@ observations! {
         eee_enabled: Option<bool>, device_power_saving: Option<bool>,
         background_bytes_per_second: Option<u64>,
     }
+    LocalLink {
+        medium: Option<LinkMedium>, receive_mbps: Option<u64>, transmit_mbps: Option<u64>,
+        wifi_band: Option<WifiBand>, wifi_channel: Option<u32>, wifi_signal_percent: Option<u8>,
+        traffic_bytes_per_second: Option<u64>,
+    }
     // Gateway data comes ONLY from an explicit ping test, never from Check PC.
     GatewaySample { received: u32, sent: u32, jitter_ms: Option<u32> }
     DisplayRefresh {
