@@ -76,18 +76,31 @@ impl InteractiveUser {
     #[cfg(test)]
     pub(super) fn test_only() -> Self {
         Self {
-            sid: vec![0; 12],
+            sid: vec![1, 1, 0, 0, 0, 0, 0, 5, 21, 0, 0, 0],
             session: 0,
         }
     }
 
-    pub(super) fn storage_key(&self) -> String {
+    pub(super) fn sid_string(&self) -> Result<String> {
         use std::fmt::Write;
-        let mut key = String::from("user-");
-        for byte in &self.sid {
-            let _ = write!(key, "{byte:02x}");
+        let header = self.sid.get(..8).ok_or(PlatformError::InvalidValue)?;
+        let authority = u64::from_be_bytes([
+            0, 0, header[2], header[3], header[4], header[5], header[6], header[7],
+        ]);
+        let mut key = format!("S-{}-{authority}", header[0]);
+        let (parts, tail) = self.sid[8..].as_chunks::<4>();
+        if !tail.is_empty() || parts.len() != usize::from(header[1]) {
+            return Err(PlatformError::InvalidValue);
         }
-        key
+        for part in parts {
+            let value = u32::from_le_bytes(*part);
+            write!(key, "-{value}").map_err(|_| PlatformError::InvalidValue)?;
+        }
+        Ok(key)
+    }
+
+    pub(super) fn storage_key(&self) -> Result<String> {
+        Ok(format!("user-{}", self.sid_string()?))
     }
 }
 

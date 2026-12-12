@@ -34,6 +34,7 @@ use windows_sys::Win32::{
     },
     UI::Shell::{FOLDERID_ProgramData, SHGetKnownFolderPath},
 };
+use windows_sys::core::GUID;
 
 const LOCK_NAME: &str = "state.lock";
 const MAX_RECORD_BYTES: usize = 64 * 1024;
@@ -50,12 +51,20 @@ pub struct PrivateStore {
 
 impl PrivateStore {
     pub fn open_existing() -> Result<Option<Self>> {
-        Self::open_at(&program_data()?, InteractiveUser::current()?, false)
+        Self::open_at(
+            &known_folder(&FOLDERID_ProgramData)?,
+            InteractiveUser::current()?,
+            false,
+        )
     }
 
     pub fn open_or_create() -> Result<Self> {
-        Self::open_at(&program_data()?, InteractiveUser::current()?, true)?
-            .ok_or(PlatformError::Unavailable)
+        Self::open_at(
+            &known_folder(&FOLDERID_ProgramData)?,
+            InteractiveUser::current()?,
+            true,
+        )?
+        .ok_or(PlatformError::Unavailable)
     }
 
     pub(super) fn user(&self) -> &InteractiveUser {
@@ -107,7 +116,7 @@ impl PrivateStore {
         verify_security(&lock, false)?;
         match lock.try_lock() {
             Ok(()) => {
-                let root = root.join(user.storage_key());
+                let root = root.join(user.storage_key()?);
                 if create {
                     create_private_directory(&root)?;
                 }
@@ -192,10 +201,10 @@ impl Drop for TaskAlloc {
     }
 }
 
-fn program_data() -> Result<PathBuf> {
+pub(super) fn known_folder(id: &GUID) -> Result<PathBuf> {
     let mut buffer = TaskAlloc(null_mut());
     // SAFETY: known folder GUID, no impersonation, writable PWSTR output.
-    let hr = unsafe { SHGetKnownFolderPath(&FOLDERID_ProgramData, 0, null_mut(), &mut buffer.0) };
+    let hr = unsafe { SHGetKnownFolderPath(id, 0, null_mut(), &mut buffer.0) };
     if hr < 0 || buffer.0.is_null() {
         return Err(PlatformError::Unavailable);
     }
@@ -207,7 +216,7 @@ fn program_data() -> Result<PathBuf> {
     Ok(PathBuf::from(path))
 }
 
-fn pin_ancestors(base: &Path) -> Result<Vec<File>> {
+pub(super) fn pin_ancestors(base: &Path) -> Result<Vec<File>> {
     let mut parts = base.components();
     let Some(Component::Prefix(prefix)) = parts.next() else {
         return Err(PlatformError::InvalidValue);
@@ -241,7 +250,7 @@ fn pin_ancestors(base: &Path) -> Result<Vec<File>> {
     Ok(pinned)
 }
 
-fn require_acl_volume(file: &File) -> Result<()> {
+pub(super) fn require_acl_volume(file: &File) -> Result<()> {
     // Restrict persistence to local NTFS, rather than assuming another FS has
     // the same path and rename semantics merely because it reports ACL support.
     let mut kind = [0u16; 16];
@@ -336,7 +345,12 @@ fn create_private_file(path: &Path) -> io::Result<File> {
     Ok(unsafe { File::from_raw_handle(raw) })
 }
 
-fn try_existing(path: &Path, access: u32, share: u32, dir: bool) -> Result<Option<File>> {
+pub(super) fn try_existing(
+    path: &Path,
+    access: u32,
+    share: u32,
+    dir: bool,
+) -> Result<Option<File>> {
     // SAFETY: OPEN_EXISTING with OPEN_REPARSE_POINT, no handle inheritance.
     let raw = unsafe {
         CreateFileW(

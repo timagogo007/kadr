@@ -1,10 +1,12 @@
 //! Windows native backend. Keep handles, untrusted OS data and unsafe FFI here.
 mod events;
+mod files;
 mod icmp;
 mod identity;
 pub use identity::InteractiveUser;
 mod power;
 mod private_store;
+mod registry;
 pub use private_store::PrivateStore;
 mod system;
 pub use system::{supports_desktop, supports_windows_x64};
@@ -66,25 +68,6 @@ impl<T> Drop for LocalAlloc<T> {
     }
 }
 
-impl Registry for WindowsPlatform<'_> {
-    fn registry_value(&mut self, _: &RegistryKey) -> Result<Option<RegistryValue>> {
-        Err(PlatformError::Unavailable)
-    }
-    fn set_registry_value(&mut self, _: &RegistryKey, _: Option<&RegistryValue>) -> Result<()> {
-        Err(PlatformError::Unavailable)
-    }
-}
-impl Files for WindowsPlatform<'_> {
-    fn file(&mut self, _: FileId) -> Result<Option<FileValue>> {
-        Err(PlatformError::Unavailable)
-    }
-    fn file_read_only(&mut self, _: FileId) -> Result<Option<bool>> {
-        Err(PlatformError::Unavailable)
-    }
-    fn set_file_read_only(&mut self, _: FileId, _: bool) -> Result<()> {
-        Err(PlatformError::Unavailable)
-    }
-}
 impl GpuDriver for WindowsPlatform<'_> {
     fn adapters(&mut self) -> Result<Vec<GpuAdapter>> {
         Err(PlatformError::Unavailable)
@@ -130,7 +113,10 @@ impl DiagnosticSettings for WindowsPlatform<'_> {
         Err(PlatformError::Unavailable)
     }
     fn game(&mut self) -> Result<Game> {
-        Err(PlatformError::Unavailable)
+        Ok(Game {
+            ini_read_only: self.file_read_only(FileId::FortniteUserSettings)?,
+            ..Default::default()
+        })
     }
     fn security(&mut self) -> Result<TournamentSecurity> {
         Err(PlatformError::Unavailable)
