@@ -33,7 +33,10 @@ fn main() -> std::process::ExitCode {
             desktop::bootstrap,
             desktop::analyze_pc,
             desktop::save_settings,
-            desktop::get_history
+            desktop::get_history,
+            desktop::preview_apply,
+            desktop::preview_revert,
+            desktop::execute_plan
         ])
         .setup(|app| {
             desktop::open(app)?;

@@ -232,8 +232,39 @@ pub fn collect(
         .map(|id| (id, platform.timer_override(id).into()))
         .collect();
     progress(Step::Catalog);
+    let mut snapshot = Snapshot {
+        captured_at_unix_ms,
+        system,
+        windows,
+        power,
+        displays,
+        gpus,
+        memory,
+        volumes,
+        background,
+        idle,
+        fortnite_running,
+        game,
+        network,
+        events,
+        security,
+        residue,
+        bcd_timers,
+        ..Snapshot::default()
+    };
+    refresh_tweak_status(&mut snapshot, platform, journal, catalog);
+    snapshot
+}
+
+/// Refresh only catalog observations after a verified write; leave scan facts intact.
+pub fn refresh_tweak_status(
+    snapshot: &mut Snapshot,
+    platform: &mut impl MutationPlatform,
+    journal: &mut impl JournalStore,
+    catalog: &Catalog,
+) {
     let mut engine = Engine::new(platform, journal, catalog);
-    let tweaks = engine
+    snapshot.tweaks = engine
         .inspect_catalog()
         .into_iter()
         .map(|(tweak, preview)| {
@@ -253,25 +284,4 @@ pub fn collect(
             (tweak.id.to_string(), state)
         })
         .collect();
-    Snapshot {
-        captured_at_unix_ms,
-        system,
-        windows,
-        power,
-        displays,
-        gpus,
-        memory,
-        volumes,
-        background,
-        idle,
-        fortnite_running,
-        game,
-        network,
-        events,
-        security,
-        residue,
-        bcd_timers,
-        tweaks,
-        ..Snapshot::default()
-    }
 }

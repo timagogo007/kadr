@@ -170,7 +170,7 @@ summary { cursor: pointer; }
   scroll-margin-block-start: 16px;
 }
 .tweak-row + .tweak-row, .tweak-detail + .tweak-row { border-top: 1px solid var(--line); }
-.tweak-row.chosen { background: var(--control); box-shadow: inset 2px 0 var(--accent); }
+.tweak-row.chosen { background: var(--control); outline: 1px solid var(--line); outline-offset: -1px; }
 .table-labels { min-height: 36px; color: var(--muted); font-size: 12px; }
 .expand { background: transparent; border-color: transparent; justify-content: flex-start; padding-inline: 4px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
 .expand[aria-expanded='true'] svg { transform: rotate(90deg); }

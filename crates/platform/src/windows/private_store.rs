@@ -215,6 +215,25 @@ impl PrivateStore {
         Ok(())
     }
 
+    /// The two power policies may have effects outside this journal's SID.
+    /// Fail closed if another account has ever initialized its own store.
+    pub fn require_single_profile(&self) -> Result<()> {
+        let parent = self.root.parent().ok_or(PlatformError::Unavailable)?;
+        for entry in fs::read_dir(parent).map_err(io_error)? {
+            let entry = entry.map_err(io_error)?;
+            if entry.path() != self.root
+                && entry
+                    .file_name()
+                    .to_string_lossy()
+                    .to_ascii_lowercase()
+                    .starts_with("user-")
+            {
+                return Err(PlatformError::Unavailable);
+            }
+        }
+        Ok(())
+    }
+
     pub fn baseline_existing(&self) -> Result<Option<PrivateJournal<'_>>> {
         self.existing_child("baseline")
     }

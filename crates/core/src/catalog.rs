@@ -44,7 +44,8 @@ pub enum Effect {
     Low,
     DependsOnPc,
 }
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Flag {
     Reboot,
     RestartGame,

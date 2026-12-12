@@ -101,7 +101,7 @@
     if (!canWrite || busy) return;
     clearNotice(); batch = undefined; pending = true;
     try { const result = await getPlan(); if (result.rows.length) plan = result; else note = 'noSafe'; }
-    catch { error = 'previewError'; }
+    catch (reason) { error = reason === 'profile_conflict' ? 'profileConflict' : reason === 'power_conflict' ? 'powerConflict' : 'previewError'; }
     finally { pending = false; }
   }
 

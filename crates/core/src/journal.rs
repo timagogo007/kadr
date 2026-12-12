@@ -92,6 +92,10 @@ impl History {
             .any(|intent| intent.sequence == sequence)
     }
 
+    pub fn is_active(&self, tweak: &str) -> bool {
+        self.active.contains_key(tweak)
+    }
+
     pub fn incomplete(&self) -> bool {
         self.truncated_tail || self.pending.is_some()
     }

@@ -7,6 +7,7 @@ use kadr_platform::windows::{PrivateStore, WindowsPlatform};
 fn initialize_baseline() -> Result<(), Box<dyn std::error::Error>> {
     let store = PrivateStore::open_or_create()?;
     let mut platform = WindowsPlatform::for_locked_user(&store)?;
+    let _journal = store.journal()?;
     let mut baseline = store.baseline()?;
     let catalog = catalog::production()?;
     backup::ensure_initial(&catalog, &mut platform, &mut baseline, super::cli::now()?)?;

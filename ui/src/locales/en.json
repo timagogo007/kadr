@@ -203,5 +203,11 @@
   "tpm.ready2": "TPM 2.0 ready",
   "tpm.not_ready2": "TPM 2.0 not ready",
   "tpm.present2": "TPM 2.0 present; readiness unknown",
-  "tpm.earlier": "Older than TPM 2.0"
+  "tpm.earlier": "Older than TPM 2.0",
+  "profileConflict": "Another Windows profile has Kadr data on this PC. Kadr will not change a shared power setting.",
+  "powerConflict": "Another Kadr power change is still active, or the journal is incomplete. Review history first.",
+  "reason.stale": "The value changed after review",
+  "reason.external_change": "The value was changed outside Kadr",
+  "reason.compensated": "Kadr could not verify the change and restored the previous value",
+  "reason.pending": "The journal needs attention before more changes"
 }
