@@ -9,6 +9,8 @@ pub use identity::InteractiveUser;
 mod power;
 mod private_store;
 mod registry;
+mod security;
+mod servicing;
 pub use private_store::PrivateStore;
 mod system;
 pub use system::{supports_desktop, supports_windows_x64};
@@ -22,13 +24,17 @@ use windows_sys::Win32::Foundation::{
 #[derive(Default)]
 pub struct WindowsPlatform<'store> {
     user: Option<&'store InteractiveUser>,
+    bcd_current: Option<Result<String>>,
 }
 
 impl<'store> WindowsPlatform<'store> {
     pub fn for_locked_user(store: &'store PrivateStore) -> Result<Self> {
         let user = store.user();
         user.verify()?;
-        Ok(Self { user: Some(user) })
+        Ok(Self {
+            user: Some(user),
+            bcd_current: None,
+        })
     }
 
     fn require_user(&self) -> Result<()> {
@@ -75,16 +81,6 @@ impl GpuDriver for WindowsPlatform<'_> {
         Err(PlatformError::Unavailable)
     }
 }
-impl Bcd for WindowsPlatform<'_> {
-    fn timer_override(&mut self, _: BcdTimer) -> Result<Option<bool>> {
-        Err(PlatformError::Unavailable)
-    }
-}
-impl OptionalFeatures for WindowsPlatform<'_> {
-    fn enabled(&mut self, _: OptionalFeature) -> Result<bool> {
-        Err(PlatformError::Unavailable)
-    }
-}
 
 impl DiagnosticSettings for WindowsPlatform<'_> {
     fn windows_settings(&mut self) -> Result<WindowsSettings> {
@@ -111,7 +107,7 @@ impl DiagnosticSettings for WindowsPlatform<'_> {
         })
     }
     fn security(&mut self) -> Result<TournamentSecurity> {
-        Err(PlatformError::Unavailable)
+        Ok(security::read())
     }
     fn optimizer_residue(&mut self) -> Result<OptimizerResidue> {
         Err(PlatformError::Unavailable)

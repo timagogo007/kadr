@@ -219,6 +219,7 @@ rules! {
     "tournament.secure_boot", Tournament, GoodToKnow, observe, |s| flag(s.security.value().and_then(|x| x.secure_boot).map(|x| !x));
     "tournament.tpm", Tournament, GoodToKnow, observe, |s| match s.security.value().and_then(|x| x.tpm) {
         Some(state @ Tpm::Ready2) => Outcome::Healthy(vec![Fact::Tpm { state }]),
+        Some(Tpm::Present2) => Outcome::Unknown, // Version is not a readiness test.
         Some(state) => Outcome::finding(Fact::Tpm { state }),
         None => Outcome::Unknown,
     };

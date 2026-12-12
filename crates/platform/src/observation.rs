@@ -29,7 +29,7 @@ choices! {
     WifiBand { Ghz2_4, Ghz5, Ghz6, Other }
     WindowMode { Fullscreen, Borderless, Windowed }
     Renderer { Performance, DirectX11, DirectX12, Other }
-    Tpm { Ready2, NotReady2, Earlier, Absent }
+    Tpm { Ready2, NotReady2, Present2, Earlier, Absent }
 }
 
 observations! {

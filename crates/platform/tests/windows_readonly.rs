@@ -56,3 +56,24 @@ fn windows_ipv4_icmp_loopback() {
             .is_some()
     );
 }
+
+#[test]
+fn windows_network_and_servicing_are_observed_without_changing_settings() {
+    use kadr_platform::{
+        Bcd, BcdTimer, DiagnosticSettings, LinkMedium, NetAdapters, OptionalFeature,
+        OptionalFeatures, PlatformError,
+    };
+    let mut platform = WindowsPlatform::default();
+    let links = platform.links().expect("local adapter and route tables");
+    assert!(
+        links
+            .iter()
+            .all(|link| link.medium != Some(LinkMedium::Other) || link.negotiated_mbps.is_none())
+    );
+    let _ = platform.security().expect("partial tournament observation");
+    let _ = platform.timer_override(BcdTimer::UsePlatformClock); // Store can be unavailable on a hosted VM.
+    match platform.enabled(OptionalFeature::VirtualMachinePlatform) {
+        Ok(_) | Err(PlatformError::Unavailable) => {} // Server images need not offer the feature.
+        Err(error) => panic!("unexpected DISM result: {error}"),
+    }
+}
