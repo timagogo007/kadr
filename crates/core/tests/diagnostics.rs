@@ -238,3 +238,39 @@ fn collector_is_read_only_and_reports_independent_failures_and_steps() {
     assert_eq!(f.writes(), 0);
     assert!(journal.entries.is_empty());
 }
+
+#[test]
+fn all_remedies_resolve_and_saved_findings_can_be_relocalized() {
+    let en = rule_copy(Language::default()).unwrap();
+    let ru = rule_copy(Language::Russian).unwrap();
+    let expected: BTreeSet<_> = RULES.iter().map(|rule| rule.id).collect();
+    for locale in [&en, &ru] {
+        assert_eq!(expected, locale.keys().map(String::as_str).collect());
+        for rule in RULES {
+            let copy = &locale[rule.id];
+            assert!(!copy.title.trim().is_empty() && !copy.detail.trim().is_empty());
+            assert!(!copy.title.contains('!') && !copy.detail.contains('!'));
+            if let Some(guide) = rule.guide {
+                assert!(
+                    locale[guide]
+                        .action
+                        .as_ref()
+                        .is_some_and(|x| !x.trim().is_empty())
+                );
+            } else {
+                assert!(copy.action.is_none());
+            }
+        }
+    }
+    let report = analyze(fixture(ISSUES)).unwrap();
+    let saved = serde_json::to_string(&report).unwrap();
+    let report: Analysis = serde_json::from_str(&saved).unwrap();
+    for check in report.findings() {
+        assert_ne!(en[&check.id].title, ru[&check.id].title);
+        match &check.remedy {
+            Remedy::Guide(id) => assert!(en[id].action.is_some() && ru[id].action.is_some()),
+            Remedy::None => assert!(en[&check.id].action.is_none()),
+            Remedy::Tweak(id) => panic!("P2 uses guides until the production catalog exists: {id}"),
+        }
+    }
+}

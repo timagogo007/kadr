@@ -1,10 +1,12 @@
 //! Portable system diagnostics. Findings contain facts and stable keys, not
 //! translated prose or executable operations.
+mod copy;
 pub mod events;
 mod rules;
 mod snapshot;
 mod thresholds;
 
+pub use copy::{Language, RuleCopies, RuleCopy, rule_copy};
 pub use rules::{RULES, Rule};
 pub use snapshot::*;
 

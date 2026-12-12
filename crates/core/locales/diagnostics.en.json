@@ -1,0 +1,348 @@
+{
+  "background.antivirus": {
+    "detail": "Kadr does not recommend disabling protection.",
+    "title": "Third-party antivirus is present"
+  },
+  "background.downloads": {
+    "action": "Show guide",
+    "detail": "Game downloads use disk and network bandwidth. Pause the download in the launcher or let it finish before testing.",
+    "title": "A game launcher is downloading"
+  },
+  "background.overlays": {
+    "action": "Show guide",
+    "detail": "An app being open does not prove its overlay is in use. Check In-Game Overlay in Discord or Steam, or NVIDIA Overlay in the NVIDIA app.",
+    "title": "Overlay apps are running"
+  },
+  "background.startup": {
+    "action": "Show guide",
+    "detail": "The count alone does not show slowdowns. Review Task Manager → Startup apps and turn off only entries you recognize and do not need.",
+    "title": "Many apps are enabled at startup"
+  },
+  "background.utilities": {
+    "action": "Show guide",
+    "detail": "Check Task Manager and pause only optional features in the utility’s own settings during a comparison.",
+    "title": "Lighting or monitoring utilities showed activity"
+  },
+  "disk.events": {
+    "action": "Show guide",
+    "detail": "These entries may have several causes. Back up important files and check drive health, firmware and connections.",
+    "title": "Windows logged storage errors or retry events"
+  },
+  "disk.hdd": {
+    "action": "Show guide",
+    "detail": "An SSD can improve loading. Follow Epic’s instructions for moving an existing installation rather than editing files in place.",
+    "title": "Fortnite is on a hard disk"
+  },
+  "disk.health": {
+    "action": "Show guide",
+    "detail": "Back up important files first. Then check the manufacturer’s health and diagnostics tools.",
+    "title": "A volume reports a health warning"
+  },
+  "disk.space": {
+    "action": "Show guide",
+    "detail": "Updates need room to unpack. Review Settings → System → Storage and decide what you can remove or move.",
+    "title": "A system or game volume is low on free space"
+  },
+  "disk.trim": {
+    "action": "Show guide",
+    "detail": "TRIM lets the drive reclaim unused blocks. Check Windows Optimize Drives and the SSD vendor’s documentation before changing storage settings.",
+    "title": "TRIM is reported off on an SSD volume"
+  },
+  "fn.fps_cap": {
+    "action": "Show guide",
+    "detail": "A different cap can be deliberate, especially on a second monitor. In Fortnite → Settings → Video, compare a cap the game can sustain.",
+    "title": "The Fortnite FPS cap differs from the primary display rate"
+  },
+  "fn.heavy_renderer": {
+    "action": "Show guide",
+    "detail": "Integrated GPUs vary. Compare Performance mode in Fortnite → Settings → Video; it changes image quality.",
+    "title": "Fortnite is set to DX12 on integrated graphics"
+  },
+  "fn.ini_readonly": {
+    "action": "Show guide",
+    "detail": "Fortnite may not save options. Close the game and review the Read-only attribute in GameUserSettings.ini properties.",
+    "title": "Fortnite’s settings file is read-only"
+  },
+  "fn.missing": {
+    "action": "Show guide",
+    "detail": "Open Epic Games Launcher → Library to verify that Fortnite is installed and the drive is available.",
+    "title": "Fortnite was not found"
+  },
+  "fn.vsync": {
+    "action": "Show guide",
+    "detail": "VSync can trade responsiveness for less tearing. In Fortnite → Settings → Video, compare VSync off if input delay matters more to you.",
+    "title": "Fortnite VSync is on"
+  },
+  "fn.window_mode": {
+    "action": "Show guide",
+    "detail": "A window is not a performance fault by itself. Compare Fullscreen or Windowed Fullscreen under Fortnite → Settings → Video.",
+    "title": "Fortnite uses a regular window"
+  },
+  "gpu.display_events": {
+    "action": "Show guide",
+    "detail": "The log does not identify the cause. If freezes recur, check temperatures, remove graphics overclocking and check for a supported driver update.",
+    "title": "Windows logged display driver recoveries"
+  },
+  "gpu.display_wiring": {
+    "action": "Show guide",
+    "detail": "A discrete GPU is present. If this display is for gaming, check whether its cable is plugged into the dedicated card.",
+    "title": "A desktop display is connected to integrated graphics"
+  },
+  "gpu.driver_age": {
+    "action": "Show guide",
+    "detail": "The driver date is a reminder, not a failure. Check the PC or GPU vendor’s support page for a supported update.",
+    "title": "A graphics driver is over six months old"
+  },
+  "gpu.frame_cap": {
+    "action": "Show guide",
+    "detail": "This may be intentional. If it is not, review the frame-rate limit in the driver’s Fortnite profile and compare frame times.",
+    "title": "The driver caps FPS below the display rate"
+  },
+  "gpu.nvidia_events": {
+    "action": "Show guide",
+    "detail": "These entries alone do not confirm a driver reset. Compare their times with freezes and check the driver vendor’s guidance.",
+    "title": "Windows logged NVIDIA driver events"
+  },
+  "gpu.pcie_width": {
+    "action": "Show guide",
+    "detail": "This measurement was taken under load. Check the motherboard manual for slot wiring, lane sharing and riser limitations.",
+    "title": "The GPU uses fewer PCIe lanes than it supports"
+  },
+  "gpu.power_mode": {
+    "action": "Show guide",
+    "detail": "This option can change GPU clocks and power draw. Compare frame times before keeping it, and use the Fortnite profile rather than global settings.",
+    "title": "The graphics profile does not prefer maximum performance"
+  },
+  "gpu.replay": {
+    "action": "Show guide",
+    "detail": "If you do not save clips, turn off Instant Replay in the NVIDIA or AMD overlay and compare frame times.",
+    "title": "Driver replay recording is on"
+  },
+  "gpu.shader_cache": {
+    "action": "Show guide",
+    "detail": "A cache can avoid recompiling the same shaders. Review Shader Cache in the driver panel and use the driver default if you did not mean to disable it.",
+    "title": "The driver shader cache is off"
+  },
+  "gpu.vram": {
+    "action": "Show guide",
+    "detail": "Dedicated memory is not the same as measured memory pressure. Compare lower texture settings or Performance mode in Fortnite’s Video settings.",
+    "title": "Fortnite is set to DX12 on a GPU with limited dedicated memory"
+  },
+  "gpu.vsync": {
+    "action": "Show guide",
+    "detail": "A driver override can mask the in-game setting. In the driver’s Fortnite profile, let the application control Vertical Sync.",
+    "title": "The graphics driver forces VSync"
+  },
+  "mem.base_speed": {
+    "action": "Show guide",
+    "detail": "This does not prove XMP or EXPO is off. Check the memory kit and motherboard manuals; use only supported settings and test stability.",
+    "title": "Memory is running at a common base speed"
+  },
+  "mem.capacity": {
+    "action": "Show guide",
+    "detail": "Background apps have less room alongside the game. Check Task Manager → Performance → Memory during your usual workload before considering an upgrade.",
+    "title": "Less than 16 GiB of RAM is installed"
+  },
+  "mem.idle": {
+    "action": "Show guide",
+    "detail": "This is a short sample, not a memory leak diagnosis. Open Task Manager → Processes and sort by Memory.",
+    "title": "Memory use exceeds 70% during the idle sample"
+  },
+  "mem.one_module": {
+    "action": "Show guide",
+    "detail": "This does not prove the channel configuration. Check the system manual for supported memory layouts before buying or moving modules.",
+    "title": "One memory module was reported"
+  },
+  "mem.pagefile": {
+    "action": "Show guide",
+    "detail": "Windows can run out of committed memory sooner. Review Virtual memory in Advanced system settings and choose system-managed sizing if appropriate.",
+    "title": "The paging file is off"
+  },
+  "net.eee": {
+    "action": "Show guide",
+    "detail": "EEE is not a fault by itself. If the link drops, check the adapter vendor’s guidance and compare before changing driver settings.",
+    "title": "Energy Efficient Ethernet is enabled"
+  },
+  "net.ethernet_speed": {
+    "action": "Show guide",
+    "detail": "Check the router port and try a known-good gigabit cable. Link speed is not a ping measurement.",
+    "title": "A gigabit Ethernet adapter negotiated a slower link"
+  },
+  "net.gateway": {
+    "action": "Show guide",
+    "detail": "The router may deprioritize ping replies. Compare a wired test and real match behavior before blaming the local link.",
+    "title": "The gateway sample has loss or uneven latency"
+  },
+  "net.power_saving": {
+    "action": "Show guide",
+    "detail": "If the link drops after sleep, check the adapter’s power settings in Device Manager and the device vendor’s guidance.",
+    "title": "The active adapter can enter a power-saving state"
+  },
+  "net.traffic": {
+    "action": "Show guide",
+    "detail": "Open Task Manager → Processes and sort by Network to look for transfers that can wait until after the match.",
+    "title": "Background traffic was measured"
+  },
+  "net.vpn_proxy": {
+    "action": "Show guide",
+    "detail": "It may change the route. If you are allowed to disconnect it, compare the same region with and without it.",
+    "title": "A VPN or proxy is active"
+  },
+  "net.wifi_band": {
+    "action": "Show guide",
+    "detail": "This band can be crowded. Compare Ethernet or a 5 or 6 GHz network near the router.",
+    "title": "The active Wi-Fi link uses 2.4 GHz"
+  },
+  "net.wifi_signal": {
+    "action": "Show guide",
+    "detail": "Try moving closer to the router or using Ethernet. Compare the gateway test again from the same PC.",
+    "title": "The active Wi-Fi link reports weak signal"
+  },
+  "power.battery": {
+    "action": "Show guide",
+    "detail": "Battery mode can limit performance. Plug in the charger before comparing results.",
+    "title": "The laptop is running on battery"
+  },
+  "power.bugchecks": {
+    "action": "Show guide",
+    "detail": "Check Reliability Monitor for details. A bugcheck alone does not identify a failing component.",
+    "title": "Windows logged restarts after a stop error"
+  },
+  "power.cpu_max": {
+    "action": "Show guide",
+    "detail": "A limit can reduce boost, but it may be intentional for cooling. Review Processor power management in the active power plan.",
+    "title": "The AC processor limit is below 100%"
+  },
+  "power.idle_cpu": {
+    "action": "Show guide",
+    "detail": "This is one short sample. Open Task Manager → Processes and sort by CPU to check what is still busy.",
+    "title": "CPU use exceeds 10% during the idle sample"
+  },
+  "power.plan": {
+    "action": "Show guide",
+    "detail": "Epic suggests High performance or Best performance. Review Settings → System → Power & battery while plugged in and compare temperatures and frame times.",
+    "title": "The Windows power profile is not performance-oriented"
+  },
+  "power.reboots": {
+    "action": "Show guide",
+    "detail": "Kernel-Power entries show an unclean shutdown, not its cause. Compare the timestamps with crashes or power loss.",
+    "title": "Windows logged unexpected restarts"
+  },
+  "power.whea_events": {
+    "action": "Show guide",
+    "detail": "WHEA events are clues. If they recur, check temperatures, try stock CPU and memory settings, and follow the hardware vendor’s diagnostics.",
+    "title": "Windows logged hardware error events"
+  },
+  "residue.autotuning": {
+    "action": "Show guide",
+    "detail": "This can affect TCP downloads, not prove lower match ping. Ask the administrator before changing a managed network setting.",
+    "title": "TCP receive-window tuning is not Normal"
+  },
+  "residue.bcd": {
+    "action": "Show guide",
+    "detail": "The values may have been set deliberately. Consult Windows support before making boot changes; this finding does not prove a performance problem.",
+    "title": "Windows boot timer overrides are present"
+  },
+  "residue.ifeo": {
+    "action": "Show guide",
+    "detail": "Check the tool or administrator that created the entry and review its backup rather than assuming it makes the game faster.",
+    "title": "Fortnite has a process options override"
+  },
+  "residue.memory": {
+    "action": "Show guide",
+    "detail": "Review the original backup before changing memory management. Do not assume one set of defaults fits every Windows build.",
+    "title": "Memory management overrides are present"
+  },
+  "residue.mmcss": {
+    "action": "Show guide",
+    "detail": "Review the changes recorded by the tool or administrator that set them. Do not copy registry defaults from another PC.",
+    "title": "Multimedia scheduling differs from the verified baseline"
+  },
+  "residue.power_plan": {
+    "action": "Show guide",
+    "detail": "A custom plan may be legitimate. Compare a standard plan before assuming this is the source of a slowdown.",
+    "title": "A custom Windows power plan is active"
+  },
+  "residue.priority": {
+    "action": "Show guide",
+    "detail": "Check who changed it and use that tool’s rollback if the change was unintended.",
+    "title": "Windows process priority policy differs from the verified baseline"
+  },
+  "residue.qos": {
+    "action": "Show guide",
+    "detail": "A local policy does not guarantee that routers or providers honor its markings. Check with the administrator if the policy is managed.",
+    "title": "A QoS policy targets Fortnite"
+  },
+  "residue.tcp": {
+    "action": "Show guide",
+    "detail": "These settings do not demonstrate lower game latency. Review the original configuration before reversing them.",
+    "title": "An interface has TCP acknowledgment overrides"
+  },
+  "residue.timer": {
+    "action": "Show guide",
+    "detail": "Windows timer behavior depends on the build and application. Review the source of the override before changing it.",
+    "title": "A global timer resolution override is present"
+  },
+  "tournament.iommu": {
+    "detail": "Epic lists IOMMU in its tournament requirements. Kadr does not change this setting.",
+    "title": "IOMMU is not enabled"
+  },
+  "tournament.secure_boot": {
+    "detail": "Epic lists Secure Boot in its tournament requirements. Kadr does not change this setting.",
+    "title": "Secure Boot is not enabled"
+  },
+  "tournament.tpm": {
+    "detail": "Epic lists TPM in its tournament requirements. Kadr does not change this setting.",
+    "title": "TPM 2.0 is not reported ready"
+  },
+  "win.capture": {
+    "action": "Show guide",
+    "detail": "Recording uses system resources. If you do not need clips, open Settings → Gaming → Captures and turn off recording what happened.",
+    "title": "Background capture is on"
+  },
+  "win.compatibility": {
+    "action": "Show guide",
+    "detail": "An override can change how the game starts or displays. Review Properties → Compatibility on the game executable and keep only settings you need.",
+    "title": "Fortnite has compatibility overrides"
+  },
+  "win.energy_saver": {
+    "action": "Show guide",
+    "detail": "Windows can restrict background activity and performance. If plugged in, review Energy Saver in Settings → System → Power & battery.",
+    "title": "Energy Saver is on"
+  },
+  "win.game_mode": {
+    "action": "Show guide",
+    "detail": "Epic recommends Game Mode for Fortnite. Open Settings → Gaming → Game Mode and turn it on.",
+    "title": "Game Mode is off"
+  },
+  "win.graphics_preference": {
+    "action": "Show guide",
+    "detail": "A discrete GPU is available. In Settings → System → Display → Graphics, set Fortnite to High performance, then restart the game.",
+    "title": "Fortnite is using integrated graphics or a power-saving preference"
+  },
+  "win.native_resolution": {
+    "action": "Show guide",
+    "detail": "Scaling can soften the image. Open Settings → System → Display and check the recommended resolution.",
+    "title": "The display is not at its native resolution"
+  },
+  "win.refresh": {
+    "action": "Show guide",
+    "detail": "A higher rate can make motion smoother without changing resolution. Open Settings → System → Display → Advanced display and choose a supported rate.",
+    "title": "The display is below its highest available refresh rate"
+  },
+  "win.update_downloading": {
+    "action": "Show guide",
+    "detail": "The download can use bandwidth and disk time. Check Settings → Windows Update and let the download finish before testing.",
+    "title": "Windows Update is downloading"
+  },
+  "win.update_reboot": {
+    "action": "Show guide",
+    "detail": "Finish the update before a match. Save your work and schedule a restart in Settings → Windows Update.",
+    "title": "Windows Update is waiting for a restart"
+  },
+  "win.uptime": {
+    "action": "Show guide",
+    "detail": "A restart lets Windows finish pending changes. Save your work and choose Start → Power → Restart when convenient.",
+    "title": "Windows has been running for over a week"
+  }
+}

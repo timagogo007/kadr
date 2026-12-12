@@ -99,7 +99,9 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
 
     /// Read all previews using one journal read. Never reconciles pending writes.
     pub(crate) fn inspect_catalog(&mut self) -> Vec<(&'a Tweak, Result<Preview, EngineError>)> {
-        let history = journal::load(self.store, self.catalog).ok();
+        let history = journal::load(self.store, self.catalog)
+            .ok()
+            .filter(|history| !history.truncated_tail && history.pending.is_none());
         self.catalog
             .iter()
             .map(|tweak| {
