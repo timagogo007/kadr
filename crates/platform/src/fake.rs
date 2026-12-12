@@ -120,13 +120,17 @@ impl Files for FakePlatform {
         self.read_step()?;
         Ok(self.state.files.get(&id).cloned())
     }
-    fn set_file(&mut self, id: FileId, value: Option<&FileValue>) -> Result<()> {
-        self.write_step(|state| match value {
-            Some(value) => {
-                state.files.insert(id, value.clone());
-            }
-            None => {
-                state.files.remove(&id);
+    fn file_read_only(&mut self, id: FileId) -> Result<Option<bool>> {
+        self.read_step()?;
+        Ok(self.state.files.get(&id).map(|file| file.read_only))
+    }
+    fn set_file_read_only(&mut self, id: FileId, read_only: bool) -> Result<()> {
+        if !self.state.files.contains_key(&id) {
+            return Err(PlatformError::Unavailable);
+        }
+        self.write_step(|state| {
+            if let Some(file) = state.files.get_mut(&id) {
+                file.read_only = read_only;
             }
         })
     }

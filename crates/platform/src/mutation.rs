@@ -46,7 +46,7 @@ pub struct FileValue {
 pub enum Target {
     Registry(RegistryKey),
     ActivePowerScheme,
-    File(FileId),
+    FileReadOnly(FileId),
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -54,7 +54,7 @@ pub enum Target {
 pub enum Value {
     Registry(Option<RegistryValue>),
     ActivePowerScheme(PowerScheme),
-    File(Option<FileValue>),
+    FileReadOnly(Option<bool>),
 }
 
 impl Target {
@@ -64,7 +64,7 @@ impl Target {
             (self, value),
             (Self::Registry(_), Value::Registry(_))
                 | (Self::ActivePowerScheme, Value::ActivePowerScheme(_))
-                | (Self::File(_), Value::File(_))
+                | (Self::FileReadOnly(_), Value::FileReadOnly(_))
         )
     }
 }
@@ -85,7 +85,8 @@ pub trait Power {
 
 pub trait Files {
     fn file(&mut self, id: FileId) -> Result<Option<FileValue>>;
-    fn set_file(&mut self, id: FileId, value: Option<&FileValue>) -> Result<()>;
+    fn file_read_only(&mut self, id: FileId) -> Result<Option<bool>>;
+    fn set_file_read_only(&mut self, id: FileId, read_only: bool) -> Result<()>;
 }
 
 /// Typed dispatch shared by the engine and platform implementations. Engine input
@@ -95,7 +96,7 @@ pub trait MutationPlatform: Registry + Power + Files {
         match target {
             Target::Registry(key) => self.registry_value(key).map(Value::Registry),
             Target::ActivePowerScheme => self.active_scheme().map(Value::ActivePowerScheme),
-            Target::File(id) => self.file(*id).map(Value::File),
+            Target::FileReadOnly(id) => self.file_read_only(*id).map(Value::FileReadOnly),
         }
     }
 
@@ -107,7 +108,9 @@ pub trait MutationPlatform: Registry + Power + Files {
             (Target::ActivePowerScheme, Value::ActivePowerScheme(scheme)) => {
                 self.activate_scheme(*scheme)
             }
-            (Target::File(id), Value::File(value)) => self.set_file(*id, value.as_ref()),
+            (Target::FileReadOnly(id), Value::FileReadOnly(Some(read_only))) => {
+                self.set_file_read_only(*id, *read_only)
+            }
             _ => Err(PlatformError::InvalidValue),
         }
     }

@@ -90,7 +90,8 @@ impl JournalStore for FileJournal {
         let mut tmp = tempfile::NamedTempFile::new_in(&self.dir).map_err(io_error)?;
         tmp.write_all(record).map_err(io_error)?;
         tmp.as_file().sync_all().map_err(io_error)?;
-        tmp.persist(target).map_err(|error| io_error(error.error))?;
+        tmp.persist_noclobber(target)
+            .map_err(|error| io_error(error.error))?;
         self.sync_directory()
     }
 }
