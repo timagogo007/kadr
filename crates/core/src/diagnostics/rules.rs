@@ -17,9 +17,19 @@ impl Rule {
             id: self.id.into(),
             group: self.group,
             severity: self.severity,
-            remedy: self
-                .guide
-                .map_or(Remedy::None, |id| Remedy::Guide(id.into())),
+            remedy: match self.id {
+                "fn.ini_readonly"
+                    if matches!(
+                        snapshot.tweaks.get("fn.ini_readonly_fix"),
+                        Some(TweakStatus::NotApplied | TweakStatus::Partial)
+                    ) =>
+                {
+                    Remedy::Tweak("fn.ini_readonly_fix".into())
+                }
+                _ => self
+                    .guide
+                    .map_or(Remedy::None, |id| Remedy::Guide(id.into())),
+            },
             outcome: (self.condition)(snapshot),
         }
     }

@@ -1,5 +1,5 @@
 use super::{Effect, Flag, Kind, Operation, Risk, Tweak};
-use kadr_platform::{AcPowerMode, PowerScheme};
+use kadr_platform::{AcPowerMode, FileId, PowerScheme};
 
 // References cover the supported interface and intended effect, not undocumented
 // backing state. A guide or a detection row never contributes an allowlist target.
@@ -58,13 +58,38 @@ const WIN_MMCSS: &str =
 const WIN_TIMER: &str =
     "https://learn.microsoft.com/en-us/windows/win32/api/timeapi/nf-timeapi-timebeginperiod";
 const WIN_NET: &str = "https://learn.microsoft.com/en-us/windows-server/networking/technologies/network-subsystem/net-sub-performance-tuning-nics";
+const EPIC_RENDER: &str = "https://www.epicgames.com/help/en-US/c-Category_Fortnite/c-Fortnite_TechnicalSupport/how-do-i-change-graphic-performance-to-increase-frame-rate-fps-in-fortnite-a000089646";
+const EPIC_ARGS: &str = "https://www.epicgames.com/help/c-202300000001636/c-202300000001719/my-rendering-mode-option-in-fortnite-was-not-saved-a202300000017914";
+const EPIC_CAP: &str = "https://www.epicgames.com/help/en-US/c-Category_Fortnite/c-Fortnite_TechnicalSupport/how-do-i-adjust-my-fps-in-fortnite-if-it-is-locked-or-capped-a000091881";
+const EPIC_GRAPHICS: &str = "https://www.epicgames.com/help/c-34254770/c-38015632/how-do-i-fix-graphic-issues-for-fortnite-a14140539";
+const EPIC_INI: &str = "https://www.epicgames.com/help/en-US/c-Category_Fortnite/c-Fortnite_TechnicalSupport/what-do-i-do-if-fortnite-doesn-t-save-my-settings-a000084888";
+const INTEL_FPS: &str =
+    "https://www.intel.com/content/www/us/en/gaming/resources/how-to-improve-fps-in-fortnite.html";
+const INTEL_ETH: &str =
+    "https://www.intel.com/content/www/us/en/support/articles/000005593/ethernet-products.html";
+const WIN_ADAPTER: &str =
+    "https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapteradvancedproperty";
+const WIN_NET_POWER: &str =
+    "https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapterpowermanagement";
+const INTEL_WIFI_POWER: &str =
+    "https://www.intel.com/content/www/us/en/support/articles/000005879/processors.html";
+const WIN_RSS: &str =
+    "https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapterrss";
+const INTEL_WIFI: &str =
+    "https://www.intel.com/content/www/us/en/support/articles/000005585/wireless.html";
+const WIN_DELIVERY: &str = "https://support.microsoft.com/en-us/windows/deployment/updates-lifecycle/delivery-optimization-in-windows";
+const WIN_NETSH: &str = "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-interface";
+const EPIC_PING: &str =
+    "https://www.epicgames.com/help/en-US/c-202300000001636/c-202300000001690/a202300000010042";
+const INTEL_WIRED: &str =
+    "https://www.intel.com/content/www/us/en/gaming/resources/wired-vs-wifi-gaming.html";
 
 macro_rules! row {
-    ($id:literal, $group:literal, $kind:ident, $risk:ident, $effect:ident,
+    ($id:literal, $category:literal, $group:literal, $kind:ident, $risk:ident, $effect:ident,
         [$($flag:ident),*], [$($source:ident),+], [$($operation:expr),*]) => {
         Tweak {
             id: $id,
-            category: "fps",
+            category: $category,
             subcategory: $group,
             name_key: concat!($id, ".name"),
             summary_key: concat!($id, ".summary"),
@@ -84,6 +109,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         // Windows.
         row!(
             "win.game_mode",
+            "fps",
             "windows",
             Guide,
             Safe,
@@ -94,6 +120,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "win.capture_off",
+            "fps",
             "windows",
             Guide,
             Safe,
@@ -104,6 +131,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "win.gpu_high_perf",
+            "fps",
             "windows",
             Guide,
             Safe,
@@ -114,6 +142,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "win.refresh_max",
+            "fps",
             "windows",
             Guide,
             Safe,
@@ -124,6 +153,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "win.windowed_optimizations",
+            "fps",
             "windows",
             Guide,
             Safe,
@@ -134,6 +164,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "win.hags",
+            "fps",
             "windows",
             Guide,
             TestFirst,
@@ -144,6 +175,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "win.visual_effects_light",
+            "fps",
             "windows",
             Guide,
             Safe,
@@ -154,6 +186,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "win.mpo_off",
+            "fps",
             "windows",
             Guide,
             TestFirst,
@@ -165,6 +198,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         // Drivers.
         row!(
             "nv.power_max",
+            "fps",
             "drivers",
             Guide,
             Safe,
@@ -175,6 +209,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "nv.vsync_app",
+            "fps",
             "drivers",
             Guide,
             Safe,
@@ -185,6 +220,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "nv.frame_limit_fix",
+            "fps",
             "drivers",
             Guide,
             Safe,
@@ -195,6 +231,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "nv.shader_cache_on",
+            "fps",
             "drivers",
             Guide,
             Safe,
@@ -205,6 +242,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "amd.chill_off",
+            "fps",
             "drivers",
             Guide,
             TestFirst,
@@ -215,6 +253,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "amd.sync_app",
+            "fps",
             "drivers",
             Guide,
             TestFirst,
@@ -225,6 +264,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "amd.frtc_review",
+            "fps",
             "drivers",
             Guide,
             TestFirst,
@@ -235,6 +275,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "amd.anti_lag",
+            "fps",
             "drivers",
             Guide,
             TestFirst,
@@ -245,6 +286,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "intel.vsync_app",
+            "fps",
             "drivers",
             Guide,
             Safe,
@@ -255,6 +297,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "gpu.driver_update",
+            "fps",
             "drivers",
             Guide,
             Safe,
@@ -265,6 +308,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "gpu.instant_replay_off",
+            "fps",
             "drivers",
             Guide,
             Safe,
@@ -275,6 +319,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "gpu.dx_cache_clear",
+            "fps",
             "drivers",
             Guide,
             TestFirst,
@@ -286,6 +331,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         // Power.
         row!(
             "power.high_performance",
+            "fps",
             "power",
             Auto,
             Safe,
@@ -298,6 +344,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "power.mode_best",
+            "fps",
             "power",
             Auto,
             Safe,
@@ -308,6 +355,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "power.cpu_state_fix",
+            "fps",
             "power",
             Guide,
             TestFirst,
@@ -318,6 +366,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "power.pcie_aspm_off",
+            "fps",
             "power",
             Detect,
             TestFirst,
@@ -328,6 +377,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "power.usb_suspend_off",
+            "fps",
             "power",
             Detect,
             TestFirst,
@@ -339,6 +389,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         // Background.
         row!(
             "background.startup",
+            "fps",
             "background",
             Guide,
             Safe,
@@ -349,6 +400,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "background.overlays",
+            "fps",
             "background",
             Guide,
             TestFirst,
@@ -359,6 +411,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "background.idle_load",
+            "fps",
             "background",
             Guide,
             Safe,
@@ -370,6 +423,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         // Storage.
         row!(
             "mem.pagefile_restore",
+            "fps",
             "storage",
             Guide,
             Safe,
@@ -380,6 +434,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "disk.trim_on",
+            "fps",
             "storage",
             Guide,
             Safe,
@@ -390,6 +445,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "disk.free_space",
+            "fps",
             "storage",
             Guide,
             Safe,
@@ -400,6 +456,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "disk.move_to_ssd",
+            "fps",
             "storage",
             Guide,
             Safe,
@@ -411,6 +468,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         // Security.
         row!(
             "sec.tournament_status",
+            "fps",
             "security",
             Detect,
             Safe,
@@ -422,6 +480,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         // Hardware.
         row!(
             "hardware.memory_profile",
+            "fps",
             "hardware",
             Guide,
             TestFirst,
@@ -432,6 +491,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "hardware.memory_layout",
+            "fps",
             "hardware",
             Detect,
             Safe,
@@ -442,6 +502,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "hardware.display_connection",
+            "fps",
             "hardware",
             Guide,
             Safe,
@@ -452,6 +513,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "hardware.pcie_link",
+            "fps",
             "hardware",
             Detect,
             Safe,
@@ -462,6 +524,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "hardware.laptop_ac",
+            "fps",
             "hardware",
             Guide,
             Safe,
@@ -473,6 +536,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         // Optimizer residue.
         row!(
             "residue.bcd",
+            "fps",
             "optimizer_residue",
             Detect,
             TestFirst,
@@ -483,6 +547,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "residue.mmcss",
+            "fps",
             "optimizer_residue",
             Detect,
             Safe,
@@ -493,6 +558,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "residue.process_settings",
+            "fps",
             "optimizer_residue",
             Detect,
             Safe,
@@ -503,6 +569,7 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "residue.network",
+            "fps",
             "optimizer_residue",
             Detect,
             Safe,
@@ -513,12 +580,215 @@ pub(super) fn entries() -> Vec<Tweak> {
         ),
         row!(
             "residue.power_plan",
+            "fps",
             "optimizer_residue",
             Guide,
             Safe,
             DependsOnPc,
             [],
             [WIN_PLANS, WIN_MODE],
+            []
+        ),
+        // Game.
+        row!(
+            "fn.rendering_performance",
+            "fps",
+            "game",
+            Guide,
+            Safe,
+            High,
+            [GameSettings, VisualChange, RestartGame],
+            [EPIC_RENDER, EPIC_ARGS],
+            []
+        ),
+        row!(
+            "fn.fps_cap",
+            "fps",
+            "game",
+            Guide,
+            TestFirst,
+            Medium,
+            [GameSettings],
+            [EPIC_CAP],
+            []
+        ),
+        row!(
+            "fn.vsync_off",
+            "fps",
+            "game",
+            Guide,
+            TestFirst,
+            Medium,
+            [GameSettings],
+            [EPIC_CAP],
+            []
+        ),
+        row!(
+            "fn.fullscreen",
+            "fps",
+            "game",
+            Guide,
+            TestFirst,
+            DependsOnPc,
+            [GameSettings],
+            [INTEL_FPS, WIN_WINDOWED],
+            []
+        ),
+        row!(
+            "fn.low_preset",
+            "fps",
+            "game",
+            Guide,
+            Safe,
+            High,
+            [GameSettings, VisualChange],
+            [EPIC_GRAPHICS],
+            []
+        ),
+        row!(
+            "fn.render_scale",
+            "fps",
+            "game",
+            Guide,
+            TestFirst,
+            High,
+            [GameSettings, VisualChange],
+            [INTEL_FPS],
+            []
+        ),
+        row!(
+            "fn.reflex",
+            "fps",
+            "game",
+            Guide,
+            Safe,
+            Medium,
+            [GameSettings, Nvidia],
+            [NV_LATENCY],
+            []
+        ),
+        row!(
+            "fn.hires_textures_off",
+            "fps",
+            "game",
+            Guide,
+            Safe,
+            DependsOnPc,
+            [GameSettings, VisualChange],
+            [EPIC_RENDER],
+            []
+        ),
+        row!(
+            "fn.ini_readonly_fix",
+            "fps",
+            "game",
+            Auto,
+            Safe,
+            DependsOnPc,
+            [GameSettings, Repair],
+            [EPIC_INI],
+            [Operation::FileReadOnly(FileId::FortniteUserSettings, false)]
+        ),
+        // Adapter.
+        row!(
+            "net.eee_off",
+            "ping",
+            "adapter",
+            Guide,
+            TestFirst,
+            DependsOnPc,
+            [],
+            [INTEL_ETH, WIN_ADAPTER],
+            []
+        ),
+        row!(
+            "net.device_power_off",
+            "ping",
+            "adapter",
+            Detect,
+            TestFirst,
+            DependsOnPc,
+            [],
+            [WIN_NET_POWER, INTEL_WIFI_POWER],
+            []
+        ),
+        row!(
+            "net.wifi_max_perf",
+            "ping",
+            "adapter",
+            Guide,
+            TestFirst,
+            DependsOnPc,
+            [Wifi, Laptop],
+            [INTEL_WIFI_POWER],
+            []
+        ),
+        row!(
+            "net.rss_on",
+            "ping",
+            "adapter",
+            Guide,
+            TestFirst,
+            DependsOnPc,
+            [],
+            [WIN_RSS, WIN_NET],
+            []
+        ),
+        row!(
+            "net.wifi_roaming_low",
+            "ping",
+            "adapter",
+            Guide,
+            TestFirst,
+            DependsOnPc,
+            [Wifi],
+            [INTEL_WIFI],
+            []
+        ),
+        row!(
+            "net.interrupt_moderation_off",
+            "ping",
+            "adapter",
+            Guide,
+            TestFirst,
+            DependsOnPc,
+            [],
+            [WIN_NET, INTEL_ETH],
+            []
+        ),
+        // Network windows.
+        row!(
+            "net.delivery_optimization_off",
+            "ping",
+            "network_windows",
+            Guide,
+            Safe,
+            DependsOnPc,
+            [],
+            [WIN_DELIVERY, EPIC_FPS],
+            []
+        ),
+        row!(
+            "net.autotuning_restore",
+            "ping",
+            "network_windows",
+            Guide,
+            TestFirst,
+            DependsOnPc,
+            [],
+            [WIN_NET, WIN_NETSH],
+            []
+        ),
+        // Router and line.
+        row!(
+            "net.local_link",
+            "ping",
+            "router_and_line",
+            Guide,
+            Safe,
+            DependsOnPc,
+            [],
+            [EPIC_PING, INTEL_WIRED],
             []
         ),
     ]

@@ -24,6 +24,7 @@ impl From<PlatformError> for Missing {
         match error {
             PlatformError::Unavailable => Self::Unavailable,
             PlatformError::AccessDenied => Self::AccessDenied,
+            PlatformError::GameRunning => Self::GameRunning,
             PlatformError::InvalidValue => Self::InvalidData,
             _ => Self::ReadFailed,
         }

@@ -152,3 +152,63 @@ fn bulk_uses_only_applicable_automatic_rows() {
     let selected = catalog::select_safe(&catalog, &previews, &BTreeSet::new(), Default::default());
     assert_eq!(selected, vec![&previews[1]]);
 }
+
+#[test]
+fn read_only_fix_is_evidence_gated_and_never_edits_file_bytes() {
+    use kadr_core::diagnostics::{Readout, Snapshot, TweakStatus, analyze};
+    use kadr_platform::{FileId, FileValue, Game};
+    let catalog = catalog::production().unwrap();
+    const ID: &str = "fn.ini_readonly_fix";
+    let mut fake = FakePlatform::default();
+    let mut store = MemoryJournal::default();
+    let file = FileId::FortniteUserSettings;
+    round_trip(&catalog, ID, FakePlatform::default(), State::Unavailable);
+    fake.state.files.insert(
+        file,
+        FileValue {
+            bytes: b"\xef\xbb\xbf[Example]\r\nUnknown=abc\r\n".to_vec(),
+            read_only: true,
+        },
+    );
+    let before = fake.state.clone();
+    let mut engine = Engine::new(&mut fake, &mut store, &catalog);
+    let previews = [engine.detect(ID).unwrap()];
+    let mut snapshot = Snapshot {
+        game: Readout::Known(Game {
+            installed: Some(true),
+            ini_read_only: Some(true),
+            ..Game::default()
+        }),
+        ..Snapshot::default()
+    };
+    snapshot.tweaks.insert(ID.into(), TweakStatus::NotApplied);
+    let analysis = analyze(snapshot).unwrap();
+    let diagnosed = analysis.diagnosed_repairs();
+    assert_eq!(diagnosed, BTreeSet::from([ID]));
+    assert!(catalog::select_safe(&catalog, &previews, &diagnosed, Default::default()).is_empty());
+    let options = catalog::SelectionOptions {
+        game_settings: true,
+        visual_changes: false,
+    };
+    assert!(catalog::select_safe(&catalog, &previews, &BTreeSet::new(), options).is_empty());
+    assert_eq!(
+        catalog::select_safe(&catalog, &previews, &diagnosed, options),
+        vec![&previews[0]]
+    );
+    assert_eq!(engine.apply(&previews[0], 1), Ok(Execution::Applied));
+    assert_eq!(fake.state.files[&file].bytes, before.files[&file].bytes);
+    assert!(!fake.state.files[&file].read_only);
+    fake.fortnite = true;
+    let mut engine = Engine::new(&mut fake, &mut store, &catalog);
+    assert_eq!(
+        engine.detect(ID).unwrap().unavailable,
+        Some(kadr_platform::PlatformError::GameRunning)
+    );
+    let preview = engine.preview_revert(ID).unwrap();
+    assert!(engine.revert(&preview, false, 2).is_err());
+    assert!(!fake.state.files[&file].read_only);
+    fake.fortnite = false;
+    let mut engine = Engine::new(&mut fake, &mut store, &catalog);
+    assert_eq!(engine.revert(&preview, false, 3), Ok(Execution::Reverted));
+    assert_eq!(fake.state, before);
+}

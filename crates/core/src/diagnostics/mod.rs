@@ -131,6 +131,17 @@ pub struct Analysis {
 }
 
 impl Analysis {
+    /// Only live findings can qualify repairs for bulk selection. Native apply
+    /// must still take a fresh preview and obey the engine's guards.
+    pub fn diagnosed_repairs(&self) -> std::collections::BTreeSet<&str> {
+        self.findings()
+            .filter_map(|check| match &check.remedy {
+                Remedy::Tweak(id) => Some(id.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
     pub fn findings(&self) -> impl Iterator<Item = &Check> {
         self.checks
             .iter()

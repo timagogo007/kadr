@@ -231,7 +231,7 @@ fn collector_is_read_only_and_reports_independent_failures_and_steps() {
     );
     assert_eq!(
         report.snapshot.tweaks["fake.test"],
-        TweakStatus::Unavailable(Missing::ReadFailed)
+        TweakStatus::Unavailable(Missing::GameRunning)
     );
     assert!(matches!(outcome(&report, "fn.vsync"), Outcome::Finding(_)));
     assert_eq!(f.state, before);
@@ -270,7 +270,9 @@ fn all_remedies_resolve_and_saved_findings_can_be_relocalized() {
         match &check.remedy {
             Remedy::Guide(id) => assert!(en[id].action.is_some() && ru[id].action.is_some()),
             Remedy::None => assert!(en[&check.id].action.is_none()),
-            Remedy::Tweak(id) => panic!("P2 uses guides until the production catalog exists: {id}"),
+            Remedy::Tweak(id) => {
+                assert!(kadr_core::catalog::production().unwrap().get(id).is_some())
+            }
         }
     }
 }

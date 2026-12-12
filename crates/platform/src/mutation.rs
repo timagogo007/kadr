@@ -1,4 +1,4 @@
-use crate::{PlatformError, Result};
+use crate::{PlatformError, Processes, Result};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -131,7 +131,7 @@ pub trait Files {
 
 /// Typed dispatch shared by the engine and platform implementations. Engine input
 /// is a catalog ID, not a caller-constructed target. No raw paths cross IPC.
-pub trait MutationPlatform: Registry + Power + Files {
+pub trait MutationPlatform: Registry + Power + Files + Processes {
     fn read(&mut self, target: &Target) -> Result<Value> {
         match target {
             Target::Registry(key) => self.registry_value(key).map(Value::Registry),
@@ -158,6 +158,9 @@ pub trait MutationPlatform: Registry + Power + Files {
                 self.set_configured_ac_mode(*mode)
             }
             (Target::FileReadOnly(id), Value::FileReadOnly(Some(read_only))) => {
+                if self.fortnite_running()? {
+                    return Err(PlatformError::GameRunning);
+                }
                 self.set_file_read_only(*id, *read_only)
             }
             _ => Err(PlatformError::InvalidValue),
@@ -165,4 +168,4 @@ pub trait MutationPlatform: Registry + Power + Files {
     }
 }
 
-impl<T: Registry + Power + Files> MutationPlatform for T {}
+impl<T: Registry + Power + Files + Processes> MutationPlatform for T {}

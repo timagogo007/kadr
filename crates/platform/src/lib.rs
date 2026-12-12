@@ -19,6 +19,8 @@ pub enum PlatformError {
     Unavailable,
     #[error("access denied")]
     AccessDenied,
+    #[error("Fortnite is running")]
+    GameRunning,
     #[error("unexpected value type")]
     InvalidValue,
     #[error("injected failure")]

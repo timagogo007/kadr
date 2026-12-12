@@ -1,14 +1,14 @@
 use kadr_platform::{
-    AcPowerMode, FileId, PlatformError, Power, PowerScheme, RegistryKey, RegistryValue, Target,
-    Value,
+    AcPowerMode, FileId, MutationPlatform, PlatformError, PowerScheme, RegistryKey, RegistryValue,
+    Target, Value,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
 
-mod system;
+mod definitions;
 
 pub fn production() -> Result<Catalog, CatalogError> {
-    Catalog::new(system::entries())
+    Catalog::new(definitions::entries())
 }
 
 /// Selects a bundled locale; no user-supplied paths are resolved.
@@ -73,12 +73,18 @@ impl Operation {
         }
     }
 
-    pub(crate) fn check_apply(&self, platform: &mut impl Power) -> Result<(), PlatformError> {
+    pub(crate) fn check_apply(
+        &self,
+        platform: &mut impl MutationPlatform,
+    ) -> Result<(), PlatformError> {
         let available = match self {
             Self::PowerSchemeActivate(scheme) => platform.scheme_installed(*scheme)?,
             Self::PowerModeSet(_) => {
                 platform.active_scheme()? == PowerScheme::BALANCED
                     && !platform.scheme_installed(PowerScheme::HIGH_PERFORMANCE)?
+            }
+            Self::FileReadOnly(..) if platform.fortnite_running()? => {
+                return Err(PlatformError::GameRunning);
             }
             _ => true,
         };
