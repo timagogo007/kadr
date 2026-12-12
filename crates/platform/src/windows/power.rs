@@ -1,4 +1,4 @@
-use super::{LocalAlloc, WindowsPlatform, error, status, wide};
+use super::{LocalAlloc, WindowsPlatform, status, wide};
 use crate::{
     AcPowerMode, PlatformError, Power, PowerDetails, PowerMode, PowerPlan, PowerScheme, Result,
 };
@@ -7,7 +7,7 @@ use std::{
     ptr::{null, null_mut},
 };
 use windows_sys::Win32::{
-    Foundation::{ERROR_NO_MORE_ITEMS, FreeLibrary},
+    Foundation::{ERROR_NO_MORE_ITEMS, FreeLibrary, HMODULE},
     System::{
         LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW},
         Power::{
@@ -49,6 +49,13 @@ impl Power for WindowsPlatform<'_> {
     }
 
     fn activate_scheme(&mut self, scheme: PowerScheme) -> Result<()> {
+        self.check_scheme_write(scheme)?;
+        self.require_user()?;
+        // SAFETY: documented setter; reserved argument must be null.
+        status(unsafe { PowerSetActiveScheme(null_mut(), &to_guid(scheme)) })
+    }
+
+    fn check_scheme_write(&mut self, scheme: PowerScheme) -> Result<()> {
         self.require_user()?;
         if !self.scheme_installed(scheme)? {
             return Err(PlatformError::Unavailable);
@@ -58,11 +65,7 @@ impl Power for WindowsPlatform<'_> {
         // SAFETY: documented policy check selectors and valid scheme GUIDs.
         status(unsafe { PowerSettingAccessCheck(ACCESS_ACTIVE_SCHEME, null()) })?;
         status(unsafe { PowerSettingAccessCheck(ACCESS_SCHEME, &guid) })?;
-        status(unsafe { PowerSettingAccessCheck(ACCESS_SCHEME, &current) })?;
-        self.require_user()?;
-        // SAFETY: documented setter; reserved argument must be null. The
-        // transaction engine has durably backed up the change before the call.
-        status(unsafe { PowerSetActiveScheme(null_mut(), &guid) })
+        status(unsafe { PowerSettingAccessCheck(ACCESS_SCHEME, &current) })
     }
 
     fn scheme_installed(&mut self, scheme: PowerScheme) -> Result<bool> {
@@ -97,6 +100,47 @@ impl Power for WindowsPlatform<'_> {
     }
 
     fn configured_ac_mode(&mut self) -> Result<AcPowerMode> {
+        configured_mode(&PowerLibrary::load()?)
+    }
+
+    fn check_ac_mode_write(&mut self) -> Result<()> {
+        self.ac_mode_writer().map(|_| ())
+    }
+
+    fn set_configured_ac_mode(&mut self, mode: AcPowerMode) -> Result<()> {
+        let (_dll, setter) = self.ac_mode_writer()?;
+        self.require_user()?;
+        // SAFETY: module remains loaded; GUID is one of the three documented votes.
+        status(unsafe { setter(&to_guid(PowerScheme(mode.guid()))) })
+    }
+}
+
+type SetMode = unsafe extern "system" fn(*const GUID) -> u32;
+
+impl WindowsPlatform<'_> {
+    fn ac_mode_writer(&mut self) -> Result<(PowerLibrary, SetMode)> {
+        self.require_user()?;
+        if self.active_scheme()? != PowerScheme::BALANCED
+            || super::system::power_status()?.ACLineStatus != 1
+        {
+            return Err(PlatformError::Unavailable);
+        }
+        let dll = PowerLibrary::load()?;
+        configured_mode(&dll)?;
+        // SAFETY: loaded system DLL and documented export name and signature.
+        let address =
+            unsafe { GetProcAddress(dll.0, c"PowerSetUserConfiguredACPowerMode".as_ptr().cast()) }
+                .ok_or(PlatformError::Unavailable)?;
+        let setter = unsafe {
+            std::mem::transmute::<unsafe extern "system" fn() -> isize, SetMode>(address)
+        };
+        Ok((dll, setter))
+    }
+}
+
+struct PowerLibrary(HMODULE);
+impl PowerLibrary {
+    fn load() -> Result<Self> {
         // SAFETY: load only the system copy, with an absolute search policy.
         let module = unsafe {
             LoadLibraryExW(
@@ -108,34 +152,39 @@ impl Power for WindowsPlatform<'_> {
         if module.is_null() {
             return Err(super::last_error());
         }
-        // SAFETY: module is loaded; function name and ABI are documented by Win32.
-        let code = unsafe {
-            let address =
-                GetProcAddress(module, c"PowerGetUserConfiguredACPowerMode".as_ptr().cast());
-            let mut guid = GUID::default();
-            let result = address.map(|entry| {
-                let get = std::mem::transmute::<
-                    unsafe extern "system" fn() -> isize,
-                    unsafe extern "system" fn(*mut GUID) -> u32,
-                >(entry);
-                get(&mut guid)
-            });
-            FreeLibrary(module);
-            (result, from_guid(guid))
-        };
-        match code {
-            (Some(0), guid) => [
-                AcPowerMode::Efficiency,
-                AcPowerMode::Balanced,
-                AcPowerMode::Performance,
-            ]
-            .into_iter()
-            .find(|mode| mode.guid() == guid.0)
-            .ok_or(PlatformError::InvalidValue),
-            (Some(code), _) => Err(error(code)),
-            (None, _) => Err(PlatformError::Unavailable),
-        }
+        Ok(Self(module))
     }
+}
+impl Drop for PowerLibrary {
+    fn drop(&mut self) {
+        // SAFETY: live, owned module from LoadLibraryExW.
+        unsafe { FreeLibrary(self.0) };
+    }
+}
+
+fn configured_mode(dll: &PowerLibrary) -> Result<AcPowerMode> {
+    // SAFETY: loaded system DLL and documented export name and signature.
+    let address =
+        unsafe { GetProcAddress(dll.0, c"PowerGetUserConfiguredACPowerMode".as_ptr().cast()) }
+            .ok_or(PlatformError::Unavailable)?;
+    let get = unsafe {
+        std::mem::transmute::<
+            unsafe extern "system" fn() -> isize,
+            unsafe extern "system" fn(*mut GUID) -> u32,
+        >(address)
+    };
+    let mut guid = GUID::default();
+    // SAFETY: loaded module and writable GUID.
+    status(unsafe { get(&mut guid) })?;
+    let guid = from_guid(guid);
+    [
+        AcPowerMode::Efficiency,
+        AcPowerMode::Balanced,
+        AcPowerMode::Performance,
+    ]
+    .into_iter()
+    .find(|mode| mode.guid() == guid.0)
+    .ok_or(PlatformError::InvalidValue)
 }
 
 pub(super) fn details(platform: &mut impl Power) -> Result<PowerDetails> {

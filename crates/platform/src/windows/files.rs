@@ -87,6 +87,9 @@ impl Files for WindowsPlatform<'_> {
     fn file_read_only(&mut self, id: FileId) -> Result<Option<bool>> {
         Ok(open(id, false)?.map(|(_, read_only)| read_only))
     }
+    fn check_file_read_only_write(&mut self, _: FileId) -> Result<()> {
+        Err(PlatformError::Unavailable)
+    }
     fn set_file_read_only(&mut self, _: FileId, _: bool) -> Result<()> {
         // A path alone is not enough for restart-safe undo of a replaced file.
         Err(PlatformError::Unavailable)

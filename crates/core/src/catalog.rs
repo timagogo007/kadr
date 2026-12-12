@@ -77,21 +77,28 @@ impl Operation {
         &self,
         platform: &mut impl MutationPlatform,
     ) -> Result<(), PlatformError> {
-        let available = match self {
-            Self::PowerSchemeActivate(scheme) => platform.scheme_installed(*scheme)?,
+        match self {
+            Self::PowerSchemeActivate(scheme) => {
+                if !platform.scheme_installed(*scheme)? {
+                    return Err(PlatformError::Unavailable);
+                }
+                platform.check_scheme_write(*scheme)
+            }
             Self::PowerModeSet(_) => {
-                platform.active_scheme()? == PowerScheme::BALANCED
-                    && !platform.scheme_installed(PowerScheme::HIGH_PERFORMANCE)?
+                if platform.active_scheme()? != PowerScheme::BALANCED
+                    || platform.scheme_installed(PowerScheme::HIGH_PERFORMANCE)?
+                {
+                    return Err(PlatformError::Unavailable);
+                }
+                platform.check_ac_mode_write()
             }
-            Self::FileReadOnly(..) if platform.fortnite_running()? => {
-                return Err(PlatformError::GameRunning);
+            Self::FileReadOnly(id, _) => {
+                if platform.fortnite_running()? {
+                    return Err(PlatformError::GameRunning);
+                }
+                platform.check_file_read_only_write(*id)
             }
-            _ => true,
-        };
-        if available {
-            Ok(())
-        } else {
-            Err(PlatformError::Unavailable)
+            _ => Ok(()),
         }
     }
 

@@ -110,6 +110,9 @@ pub trait Registry {
 pub trait Power {
     fn active_scheme(&mut self) -> Result<PowerScheme>;
     fn activate_scheme(&mut self, scheme: PowerScheme) -> Result<()>;
+    fn check_scheme_write(&mut self, _scheme: PowerScheme) -> Result<()> {
+        Ok(())
+    }
     /// Check exact scheme identity, not a display name or the GUID of a personality.
     fn scheme_installed(&mut self, _scheme: PowerScheme) -> Result<bool> {
         Err(PlatformError::Unavailable)
@@ -117,6 +120,9 @@ pub trait Power {
     /// Read the configured AC vote, not the effective mode or DC vote.
     fn configured_ac_mode(&mut self) -> Result<AcPowerMode> {
         Err(PlatformError::Unavailable)
+    }
+    fn check_ac_mode_write(&mut self) -> Result<()> {
+        Ok(())
     }
     fn set_configured_ac_mode(&mut self, _mode: AcPowerMode) -> Result<()> {
         Err(PlatformError::Unavailable)
@@ -126,6 +132,9 @@ pub trait Power {
 pub trait Files {
     fn file(&mut self, id: FileId) -> Result<Option<FileValue>>;
     fn file_read_only(&mut self, id: FileId) -> Result<Option<bool>>;
+    fn check_file_read_only_write(&mut self, _id: FileId) -> Result<()> {
+        Ok(())
+    }
     fn set_file_read_only(&mut self, id: FileId, read_only: bool) -> Result<()>;
 }
 
