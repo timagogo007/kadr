@@ -304,7 +304,7 @@ fn nvidia_checks_display_game_profile_identity_and_compensates_on_failures() {
             &catalog,
             std::slice::from_ref(&preview),
             &BTreeSet::from([id]),
-            Default::default()
+            catalog::SelectionOptions::default()
         )
         .is_empty()
     );
