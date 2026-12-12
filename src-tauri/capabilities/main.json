@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "No privileged webview capabilities in the initial shell",
+  "windows": ["main"],
+  "permissions": []
+}
