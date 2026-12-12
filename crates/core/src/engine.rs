@@ -221,9 +221,9 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
         let mut changes = Vec::new();
         for op in &tweak.operations {
             let target = op.target();
-            let values = self
-                .platform
-                .read(&target)
+            let values = op
+                .check_apply(self.platform)
+                .and_then(|()| self.platform.read(&target))
                 .and_then(|before| op.desired(&before).map(|after| (before, after)));
             match values {
                 Ok((before, after)) => changes.push(Delta {

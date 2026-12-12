@@ -28,6 +28,32 @@ pub struct RegistryValue {
 #[serde(transparent)]
 pub struct PowerScheme(pub [u8; 16]);
 
+impl PowerScheme {
+    // UUID text order; convert at the native GUID boundary, not via transmute.
+    pub const BALANCED: Self = Self(0x381b4222f69441f09685ff5bb260df2eu128.to_be_bytes());
+    pub const HIGH_PERFORMANCE: Self = Self(0x8c5e7fdae8bf4a969a85a6e23a8c635cu128.to_be_bytes());
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AcPowerMode {
+    Efficiency,
+    Balanced,
+    Performance,
+}
+
+impl AcPowerMode {
+    #[must_use]
+    pub const fn guid(self) -> [u8; 16] {
+        let id: u128 = match self {
+            Self::Efficiency => 0x961cc77725474f9d81747d86181b8a7a,
+            Self::Balanced => 0,
+            Self::Performance => 0xded574b545a04f42873746345c09c238,
+        };
+        id.to_be_bytes()
+    }
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FileId {
@@ -46,6 +72,7 @@ pub struct FileValue {
 pub enum Target {
     Registry(RegistryKey),
     ActivePowerScheme,
+    ConfiguredAcPowerMode,
     FileReadOnly(FileId),
 }
 
@@ -54,6 +81,7 @@ pub enum Target {
 pub enum Value {
     Registry(Option<RegistryValue>),
     ActivePowerScheme(PowerScheme),
+    ConfiguredAcPowerMode(AcPowerMode),
     FileReadOnly(Option<bool>),
 }
 
@@ -64,6 +92,7 @@ impl Target {
             (self, value),
             (Self::Registry(_), Value::Registry(_))
                 | (Self::ActivePowerScheme, Value::ActivePowerScheme(_))
+                | (Self::ConfiguredAcPowerMode, Value::ConfiguredAcPowerMode(_))
                 | (Self::FileReadOnly(_), Value::FileReadOnly(_))
         )
     }
@@ -81,6 +110,17 @@ pub trait Registry {
 pub trait Power {
     fn active_scheme(&mut self) -> Result<PowerScheme>;
     fn activate_scheme(&mut self, scheme: PowerScheme) -> Result<()>;
+    /// Check exact scheme identity, not a display name or the GUID of a personality.
+    fn scheme_installed(&mut self, _scheme: PowerScheme) -> Result<bool> {
+        Err(PlatformError::Unavailable)
+    }
+    /// Read the configured AC vote, not the effective mode or DC vote.
+    fn configured_ac_mode(&mut self) -> Result<AcPowerMode> {
+        Err(PlatformError::Unavailable)
+    }
+    fn set_configured_ac_mode(&mut self, _mode: AcPowerMode) -> Result<()> {
+        Err(PlatformError::Unavailable)
+    }
 }
 
 pub trait Files {
@@ -96,6 +136,9 @@ pub trait MutationPlatform: Registry + Power + Files {
         match target {
             Target::Registry(key) => self.registry_value(key).map(Value::Registry),
             Target::ActivePowerScheme => self.active_scheme().map(Value::ActivePowerScheme),
+            Target::ConfiguredAcPowerMode => {
+                self.configured_ac_mode().map(Value::ConfiguredAcPowerMode)
+            }
             Target::FileReadOnly(id) => self.file_read_only(*id).map(Value::FileReadOnly),
         }
     }
@@ -106,7 +149,13 @@ pub trait MutationPlatform: Registry + Power + Files {
                 self.set_registry_value(key, value.as_ref())
             }
             (Target::ActivePowerScheme, Value::ActivePowerScheme(scheme)) => {
+                if !self.scheme_installed(*scheme)? {
+                    return Err(PlatformError::Unavailable);
+                }
                 self.activate_scheme(*scheme)
+            }
+            (Target::ConfiguredAcPowerMode, Value::ConfiguredAcPowerMode(mode)) => {
+                self.set_configured_ac_mode(*mode)
             }
             (Target::FileReadOnly(id), Value::FileReadOnly(Some(read_only))) => {
                 self.set_file_read_only(*id, *read_only)

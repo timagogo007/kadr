@@ -14,6 +14,7 @@ pub enum Failure {
 pub struct FakeState {
     pub registry: BTreeMap<RegistryKey, RegistryValue>,
     pub scheme: PowerScheme,
+    pub ac_mode: Option<AcPowerMode>,
     pub files: BTreeMap<FileId, FileValue>,
 }
 
@@ -22,6 +23,7 @@ impl Default for FakeState {
         Self {
             registry: BTreeMap::new(),
             scheme: PowerScheme([0; 16]),
+            ac_mode: None,
             files: BTreeMap::new(),
         }
     }
@@ -30,6 +32,7 @@ impl Default for FakeState {
 #[derive(Default)]
 pub struct FakePlatform {
     pub state: FakeState,
+    pub installed_schemes: Vec<PowerScheme>,
     pub bcd_timers: BTreeMap<BcdTimer, bool>,
     pub features: BTreeMap<OptionalFeature, bool>,
     pub replies: BTreeMap<EchoEndpoint, Option<u32>>,
@@ -119,6 +122,19 @@ impl Power for FakePlatform {
     }
     fn activate_scheme(&mut self, scheme: PowerScheme) -> Result<()> {
         self.write_step(|state| state.scheme = scheme)
+    }
+    fn scheme_installed(&mut self, scheme: PowerScheme) -> Result<bool> {
+        Ok(self.state.scheme == scheme || self.installed_schemes.contains(&scheme))
+    }
+    fn configured_ac_mode(&mut self) -> Result<AcPowerMode> {
+        self.read_step()?;
+        self.state.ac_mode.ok_or(PlatformError::Unavailable)
+    }
+    fn set_configured_ac_mode(&mut self, mode: AcPowerMode) -> Result<()> {
+        if self.state.scheme != PowerScheme::BALANCED || self.state.ac_mode.is_none() {
+            return Err(PlatformError::Unavailable);
+        }
+        self.write_step(|state| state.ac_mode = Some(mode))
     }
 }
 impl Files for FakePlatform {

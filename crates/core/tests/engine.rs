@@ -106,6 +106,7 @@ fn platform(initial: Initial) -> FakePlatform {
             },
         );
     }
+    fake.installed_schemes = vec![fake.state.scheme, SCHEME];
     fake
 }
 

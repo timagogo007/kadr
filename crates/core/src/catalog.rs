@@ -1,8 +1,25 @@
 use kadr_platform::{
-    FileId, PlatformError, PowerScheme, RegistryKey, RegistryValue, Target, Value,
+    AcPowerMode, FileId, PlatformError, Power, PowerScheme, RegistryKey, RegistryValue, Target,
+    Value,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
+
+mod system;
+
+pub fn production() -> Result<Catalog, CatalogError> {
+    Catalog::new(system::entries())
+}
+
+/// Selects a bundled locale; no user-supplied paths are resolved.
+#[must_use]
+pub fn copy_json(language: crate::diagnostics::Language) -> &'static str {
+    use crate::diagnostics::Language::{English, Russian};
+    match language {
+        English => include_str!("../locales/catalog.en.json"),
+        Russian => include_str!("../locales/catalog.ru.json"),
+    }
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Kind {
@@ -41,6 +58,7 @@ pub enum Operation {
     RegistrySet(RegistryKey, RegistryValue),
     RegistryDelete(RegistryKey),
     PowerSchemeActivate(PowerScheme),
+    PowerModeSet(AcPowerMode),
     FileReadOnly(FileId, bool),
 }
 
@@ -50,7 +68,24 @@ impl Operation {
         match self {
             Self::RegistrySet(key, _) | Self::RegistryDelete(key) => Target::Registry(key.clone()),
             Self::PowerSchemeActivate(_) => Target::ActivePowerScheme,
+            Self::PowerModeSet(_) => Target::ConfiguredAcPowerMode,
             Self::FileReadOnly(id, _) => Target::FileReadOnly(*id),
+        }
+    }
+
+    pub(crate) fn check_apply(&self, platform: &mut impl Power) -> Result<(), PlatformError> {
+        let available = match self {
+            Self::PowerSchemeActivate(scheme) => platform.scheme_installed(*scheme)?,
+            Self::PowerModeSet(_) => {
+                platform.active_scheme()? == PowerScheme::BALANCED
+                    && !platform.scheme_installed(PowerScheme::HIGH_PERFORMANCE)?
+            }
+            _ => true,
+        };
+        if available {
+            Ok(())
+        } else {
+            Err(PlatformError::Unavailable)
         }
     }
 
@@ -62,6 +97,9 @@ impl Operation {
             (Self::RegistryDelete(_), Value::Registry(_)) => Ok(Value::Registry(None)),
             (Self::PowerSchemeActivate(scheme), Value::ActivePowerScheme(_)) => {
                 Ok(Value::ActivePowerScheme(*scheme))
+            }
+            (Self::PowerModeSet(mode), Value::ConfiguredAcPowerMode(_)) => {
+                Ok(Value::ConfiguredAcPowerMode(*mode))
             }
             (Self::FileReadOnly(_, read_only), Value::FileReadOnly(Some(_))) => {
                 Ok(Value::FileReadOnly(Some(*read_only)))
@@ -101,11 +139,15 @@ pub enum CatalogError {
 }
 
 #[derive(Default)]
-pub struct Catalog(BTreeMap<&'static str, Tweak>);
+pub struct Catalog {
+    tweaks: Vec<Tweak>,
+    index: BTreeMap<&'static str, usize>,
+}
 
 impl Catalog {
     pub fn new(tweaks: impl IntoIterator<Item = Tweak>) -> Result<Self, CatalogError> {
-        let mut map = BTreeMap::new();
+        let mut index = BTreeMap::new();
+        let mut ordered = Vec::new();
         let mut targets = BTreeSet::new();
         for tweak in tweaks {
             let id = tweak.id;
@@ -113,7 +155,7 @@ impl Catalog {
                 || !id
                     .bytes()
                     .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._".contains(&b))
-                || map.contains_key(id)
+                || index.contains_key(id)
             {
                 return Err(CatalogError::Id(id));
             }
@@ -163,16 +205,59 @@ impl Catalog {
                     return Err(CatalogError::DuplicateTarget(id));
                 }
             }
-            map.insert(id, tweak);
+            index.insert(id, ordered.len());
+            ordered.push(tweak);
         }
-        Ok(Self(map))
+        Ok(Self {
+            tweaks: ordered,
+            index,
+        })
     }
 
     #[must_use]
     pub fn get(&self, id: &str) -> Option<&Tweak> {
-        self.0.get(id)
+        self.index.get(id).map(|&position| &self.tweaks[position])
     }
     pub fn iter(&self) -> impl Iterator<Item = &Tweak> {
-        self.0.values()
+        self.tweaks.iter()
     }
+}
+
+/// Optional bulk actions default off. Findings are trusted rule outputs, not a
+/// frontend assertion that a repair is needed.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SelectionOptions {
+    pub game_settings: bool,
+    pub visual_changes: bool,
+}
+
+pub fn select_safe<'a>(
+    catalog: &Catalog,
+    previews: &'a [crate::engine::Preview],
+    diagnosed_repairs: &BTreeSet<&str>,
+    options: SelectionOptions,
+) -> Vec<&'a crate::engine::Preview> {
+    use crate::engine::State;
+    catalog
+        .iter()
+        .filter(|tweak| {
+            tweak.kind == Kind::Auto
+                && tweak.risk == Risk::Safe
+                && tweak.id != "win.mpo_off"
+                && (!tweak.flags.contains(&Flag::Repair) || diagnosed_repairs.contains(tweak.id))
+                && (!tweak.flags.contains(&Flag::GameSettings) || options.game_settings)
+                && (!tweak.flags.contains(&Flag::VisualChange) || options.visual_changes)
+        })
+        .filter_map(|tweak| {
+            previews.iter().find(|preview| {
+                preview.tweak == tweak.id
+                    && matches!(preview.state, State::NotApplied | State::Partial)
+                    && preview.unavailable.is_none()
+                    && preview
+                        .changes
+                        .iter()
+                        .any(|delta| delta.before != delta.after)
+            })
+        })
+        .collect()
 }
