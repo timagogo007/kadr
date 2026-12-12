@@ -2,6 +2,8 @@
 mod events;
 mod icmp;
 mod power;
+mod private_store;
+pub use private_store::PrivateStore;
 mod system;
 pub use system::{supports_desktop, supports_windows_x64};
 
