@@ -155,11 +155,6 @@
     catch { error = 'exportError'; }
   }
 
-  async function open(action: () => Promise<void>) {
-    clearNotice();
-    try { await action(); }
-    catch { error = 'openError'; }
-  }
 </script>
 
 <svelte:head><title>{c.t('app')}</title></svelte:head>
@@ -205,7 +200,7 @@
           canFix={canWrite && safeIds(boot?.catalog ?? [], analysis, options).some(id => analysis?.checks.some(check => check.outcome.status === 'finding' && check.remedy.kind === 'tweak' && check.remedy.id === id))} />
       {:else if screen === 'fps' || screen === 'ping'}
         <Catalog copy={c} category={screen} {items} {analysis} {canWrite} {selected} {options} {expanded} {busy} {toggle} {setOption} {chooseSafe} {review} {revert}
-          expand={id => { expanded = expanded === id ? undefined : id; }} openSource={(id, index) => open(() => bridge.openSource(id, index))} />
+          expand={id => { expanded = expanded === id ? undefined : id; }} />
       {:else if screen === 'benchmark'}
         <section class="panel empty"><h2>{c.t('benchmarkEmpty')}</h2><p>{c.t('benchmarkEmptyBody')}</p></section>
       {:else if screen === 'history'}
@@ -219,7 +214,7 @@
             <option value="dark">{c.t('dark')}</option><option value="light">{c.t('light')}</option>
           </select></div>
           <div class="preference restore"><div><label for="restore">{c.t('restorePoint')}</label><p class="meta" id="restore-status">{c.t('restorePointPending')}</p></div><input id="restore" type="checkbox" checked={settings.restore_point} disabled aria-describedby="restore-status" /></div>
-          <div class="preference"><div><h2>{c.t('data')}</h2><p class="meta">{c.t('localStorage')}</p></div><button type="button" disabled={!ready} onclick={() => open(bridge.openData)}>{c.t('open')}</button></div>
+          <div class="preference"><div><h2>{c.t('data')}</h2><p class="meta">{c.t('localStorage')}</p></div><code>%ProgramData%\Kadr</code></div>
         </section>
       {:else}
         <section class="panel empty"><h2>{c.t('app')}</h2>{#if boot}<p>{c.t('version', { version: boot.version })}</p>{/if}<p>{c.t('notAffiliated')}</p></section>

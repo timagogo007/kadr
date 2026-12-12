@@ -34,6 +34,7 @@ fn main() -> std::process::ExitCode {
             desktop::analyze_pc,
             desktop::save_settings,
             desktop::get_history,
+            desktop::export_report,
             desktop::preview_apply,
             desktop::preview_revert,
             desktop::execute_plan

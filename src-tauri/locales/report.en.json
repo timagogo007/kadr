@@ -1,0 +1,9 @@
+{
+  "title": "Kadr PC check",
+  "save": "Save Kadr report as a new text file",
+  "counts": "Checked: {checked} · unreadable: {unknown} · not applicable: {skipped}",
+  "problem": "Problem",
+  "worth_fixing": "Worth fixing",
+  "good_to_know": "Good to know",
+  "none": "No findings among the readable checks"
+}

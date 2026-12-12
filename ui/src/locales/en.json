@@ -117,6 +117,7 @@
   "selectionLabel": "Select {name}",
   "summaryLabel": "Description",
   "source": "Source: {host}",
+  "sources": "Documentation links",
   "reviewOne": "Review change",
   "revert": "Review revert",
   "readOnly": "This build can read settings but cannot apply changes",

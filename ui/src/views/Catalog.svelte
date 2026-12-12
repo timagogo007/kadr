@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { ChevronRight, ExternalLink } from 'lucide-svelte';
+  import { ChevronRight } from 'lucide-svelte';
   import type { Copy } from '../copy';
   import { canSelect, type Analysis, type Selection, type Tweak } from '../model';
-  let { copy: c, category, items, analysis, canWrite, selected, options, expanded, busy, toggle, expand, setOption, chooseSafe, review, revert, openSource }:
+  let { copy: c, category, items, analysis, canWrite, selected, options, expanded, busy, toggle, expand, setOption, chooseSafe, review, revert }:
     { copy: Copy; category: 'fps' | 'ping'; items: Tweak[]; analysis?: Analysis; canWrite: boolean; selected: string[];
       options: Selection; expanded?: string; busy: boolean; toggle: (id: string) => void; expand: (id: string) => void;
       setOption: (key: keyof Selection, value: boolean) => void; chooseSafe: () => void; review: (id?: string) => void;
-      revert: (id: string) => void; openSource: (id: string, index: number) => void } = $props();
+      revert: (id: string) => void } = $props();
   const groups = $derived([...new Set(items.map(t => t.subcategory))]);
   const findingIds = $derived(new Set(analysis?.checks.flatMap(check => check.outcome.status === 'finding' && check.remedy.kind === 'tweak' ? [check.remedy.id] : [])));
 </script>
@@ -59,10 +59,12 @@
               <p>{c.tweak(tweak.id, 'details')}</p>
               {#if status?.reason}<p class="meta">{c.t(`reason.${status.reason}`)}</p>{/if}
               {#if tweak.flags.length}<ul class="flag-list">{#each tweak.flags as flag}<li>{c.t(`flag.${flag}`)}</li>{/each}</ul>{/if}
+              {#if tweak.sources.length}
+                <details class="source-list"><summary>{c.t('sources')}</summary>
+                  <ul class="plain-list">{#each tweak.sources as url}<li><code>{url}</code></li>{/each}</ul>
+                </details>
+              {/if}
               <div class="actions">
-                {#each tweak.sources as url, index}
-                  <button type="button" onclick={() => openSource(tweak.id, index)}><ExternalLink aria-hidden="true" size={16} strokeWidth={1.5} />{c.t('source', { host: new URL(url).hostname })}</button>
-                {/each}
                 {#if selectable}<button type="button" disabled={busy} class="primary" onclick={() => review(tweak.id)}>{c.t('reviewOne')}</button>{/if}
                 {#if canWrite && tweak.kind === 'auto' && (status?.state === 'applied' || status?.state === 'drifted')}
                   <button type="button" disabled={busy} onclick={() => revert(tweak.id)}>{c.t('revert')}</button>

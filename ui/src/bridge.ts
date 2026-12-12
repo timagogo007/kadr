@@ -23,5 +23,3 @@ export async function execute(plan: Plan, ids: string[], confirmDrift: boolean, 
 }
 export async function history() { return invoke<History>('get_history'); }
 export async function exportReport() { return invoke<boolean>('export_report'); }
-export async function openSource(id: string, index: number) { return invoke<void>('open_source', { id, index }); }
-export async function openData() { return invoke<void>('open_data'); }

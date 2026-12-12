@@ -69,6 +69,15 @@ pub(super) fn open(app: &tauri::App) -> tauri::Result<()> {
     );
     tauri::WebviewWindowBuilder::from_config(app, config)?
         .initialization_script(init)
+        .on_navigation(|url| {
+            (url.scheme() == "http"
+                && url.host_str() == Some("tauri.localhost")
+                && url.port().is_none())
+                || (url.scheme() == "http"
+                    && url.host_str() == Some("127.0.0.1")
+                    && url.port() == Some(1420)
+                    && tauri::is_dev())
+        })
         .background_color(bg)
         .theme(Some(theme))
         .build()?;
@@ -451,4 +460,78 @@ pub(super) async fn execute_plan(
         let restore = if status == "applied" && preferences.restore_point { Some("unavailable") } else { None };
         Ok(json!({ "batch": { "results": [{ "id": id, "status": status, "reason": reason }], "reboot": false, "restore": restore }, "analysis": local_snapshot }))
     }).await.map_err(|_| UNAVAILABLE)?
+}
+
+#[tauri::command]
+pub(super) async fn export_report(window: WebviewWindow) -> Result<bool, &'static str> {
+    let owner = window.hwnd().map_err(|_| UNAVAILABLE)?.0 as isize;
+    tauri::async_runtime::spawn_blocking(move || {
+        use diagnostics::{Outcome, Severity};
+        use kadr_core::preferences::Language;
+        use std::{collections::BTreeMap, fmt::Write};
+        let state = window.state::<Desktop>();
+        let language = state.settings.lock().map_err(|_| UNAVAILABLE)?.language;
+        let (locale, copy) = match language {
+            Language::En => (
+                diagnostics::Language::English,
+                include_str!("../locales/report.en.json"),
+            ),
+            Language::Ru => (
+                diagnostics::Language::Russian,
+                include_str!("../locales/report.ru.json"),
+            ),
+        };
+        let copy: BTreeMap<String, String> = serde_json::from_str(copy).map_err(|_| UNAVAILABLE)?;
+        let text = |key| copy.get(key).map(String::as_str).ok_or(UNAVAILABLE);
+        let rules = diagnostics::rule_copy(locale).map_err(|_| UNAVAILABLE)?;
+        let document = {
+            let scans = state.scans.lock().map_err(|_| UNAVAILABLE)?;
+            let scan = scans.0.as_ref().ok_or(UNAVAILABLE)?;
+            let mut document = format!("{}\r\n\r\n", text("title")?);
+            let checked = scan
+                .checks
+                .iter()
+                .filter(|c| matches!(c.outcome, Outcome::Finding(_) | Outcome::Healthy(_)))
+                .count();
+            let unknown = scan
+                .checks
+                .iter()
+                .filter(|c| c.outcome == Outcome::Unknown)
+                .count();
+            let count = text("counts")?
+                .replace("{checked}", &checked.to_string())
+                .replace("{unknown}", &unknown.to_string())
+                .replace(
+                    "{skipped}",
+                    &(scan.checks.len() - checked - unknown).to_string(),
+                );
+            write!(document, "{count}\r\n\r\n").map_err(|_| UNAVAILABLE)?;
+            if scan.findings().next().is_none() {
+                write!(document, "{}\r\n", text("none")?).map_err(|_| UNAVAILABLE)?;
+            }
+            // Render only bundled prose and scalar counts. Do not export raw
+            // observations, names, paths, hardware IDs, or addresses.
+            for finding in scan.findings() {
+                let label = match finding.severity {
+                    Severity::Problem => "problem",
+                    Severity::WorthFixing => "worth_fixing",
+                    Severity::GoodToKnow => "good_to_know",
+                };
+                let info = rules.get(&finding.id).ok_or(UNAVAILABLE)?;
+                write!(
+                    document,
+                    "{} · {}\r\n{}\r\n\r\n",
+                    text(label)?,
+                    info.title,
+                    info.detail
+                )
+                .map_err(|_| UNAVAILABLE)?;
+            }
+            document
+        };
+        kadr_platform::windows::save_report(owner, text("save")?, document.as_bytes())
+            .map_err(|_| UNAVAILABLE)
+    })
+    .await
+    .map_err(|_| UNAVAILABLE)?
 }

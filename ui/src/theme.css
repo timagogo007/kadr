@@ -225,3 +225,5 @@ dialog::backdrop { background: var(--scrim); }
   .instruments div:nth-child(2) { border-inline-end: 0; }
   .instruments div:nth-child(3), .instruments div:nth-child(4) { border-top: 1px solid var(--line); }
 }
+code { font-family: var(--mono); overflow-wrap: anywhere; }
+.source-list { color: var(--secondary); }
