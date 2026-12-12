@@ -132,6 +132,10 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
             }
             State::NotApplied | State::Partial => {}
         }
+        self.store.reserve_transaction(
+            history.records.len(),
+            history.active.len() + usize::from(!history.active.contains_key(&actual.tweak)),
+        )?;
         self.transact(
             history.records.len(),
             Action::Apply,
@@ -162,6 +166,10 @@ impl<'a, P: MutationPlatform, J: JournalStore> Engine<'a, P, J> {
         if actual.drifted && !confirm_drift {
             return Err(EngineError::Drift);
         }
+        self.store.reserve_transaction(
+            history.records.len(),
+            history.active.len().saturating_sub(1),
+        )?;
         self.transact(
             history.records.len(),
             Action::Revert,

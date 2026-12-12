@@ -8,6 +8,11 @@ use std::path::{Path, PathBuf};
 /// An append error may mean the entry was published but not synced.
 pub trait JournalStore {
     fn records(&self) -> Result<Vec<Vec<u8>>>;
+    /// Preserve enough space for this prepare/finish pair and a future undo
+    /// for every active intent, including the one this apply may add.
+    fn reserve_transaction(&self, _sequence: usize, _future_undo: usize) -> Result<()> {
+        Ok(())
+    }
     fn append(&mut self, sequence: usize, record: &[u8]) -> Result<()>;
 }
 

@@ -2,6 +2,8 @@
 
 #[cfg(windows)]
 mod cli;
+#[cfg(windows)]
+mod startup;
 
 #[cfg(windows)]
 fn main() -> std::process::ExitCode {
@@ -25,6 +27,10 @@ fn main() -> std::process::ExitCode {
                 let _ = window.set_focus();
             }
         }))
+        .setup(|_| {
+            startup::start();
+            Ok(())
+        })
         .run(tauri::generate_context!());
     match result {
         Ok(()) => ExitCode::SUCCESS,

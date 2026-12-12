@@ -21,7 +21,7 @@ impl JournalStore for UnavailableHistory {
     }
 }
 
-fn now() -> Result<u64, Box<dyn std::error::Error>> {
+pub(super) fn now() -> Result<u64, Box<dyn std::error::Error>> {
     Ok(u64::try_from(
         SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis(),
     )?)
@@ -48,13 +48,24 @@ fn analyze(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let mut platform = windows::WindowsPlatform::default();
     let catalog = catalog::production()?;
     let now = now()?;
-    let snapshot = diagnostics::collect(
-        &mut platform,
-        &mut UnavailableHistory,
-        &catalog,
-        now,
-        |_| {},
-    );
+    // Collect a valid snapshot even if the lock or user's store is unavailable.
+    let store = windows::PrivateStore::open_existing().ok().flatten();
+    let history = store
+        .as_ref()
+        .and_then(|store| store.journal_existing().ok().flatten());
+    let snapshot = match (store.as_ref(), history) {
+        (Some(store), Some(mut history)) => {
+            let mut platform = windows::WindowsPlatform::for_locked_user(store)?;
+            diagnostics::collect(&mut platform, &mut history, &catalog, now, |_| {})
+        }
+        _ => diagnostics::collect(
+            &mut platform,
+            &mut UnavailableHistory,
+            &catalog,
+            now,
+            |_| {},
+        ),
+    };
     let analysis = diagnostics::analyze(snapshot)?;
     let report = serde_json::json!({
         "schema": 1, "snapshot": analysis.snapshot, "checks": analysis.checks,

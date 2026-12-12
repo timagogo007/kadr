@@ -498,6 +498,16 @@ impl PrivateJournal<'_> {
 }
 
 impl JournalStore for PrivateJournal<'_> {
+    fn reserve_transaction(&self, sequence: usize, future_undo: usize) -> Result<()> {
+        if sequence != self.paths()?.len()
+            || future_undo >= MAX_RECORDS
+            || sequence.saturating_add(2 + future_undo * 2) > MAX_RECORDS
+        {
+            return Err(PlatformError::Unavailable);
+        }
+        Ok(())
+    }
+
     fn records(&self) -> Result<Vec<Vec<u8>>> {
         self.paths()?
             .into_iter()
